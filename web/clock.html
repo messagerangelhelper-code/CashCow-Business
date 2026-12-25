@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Time clock</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font:17px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:#0f172a; background:#f1f5f9; }
+  header { background:#3C3489; color:#fff; padding:18px 16px; text-align:center; }
+  header b { font-size:21px; display:block; } #now { font-size:15px; opacity:.9; }
+  main { max-width:480px; margin:auto; padding:16px; }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:16px; margin-bottom:14px; }
+  label { display:block; font-weight:600; margin:10px 0 4px; }
+  select, input { width:100%; padding:13px; border:1px solid #cbd5e1; border-radius:10px; font:inherit; }
+  input { letter-spacing:6px; text-align:center; font-size:22px; }
+  button { width:100%; border:0; border-radius:12px; padding:16px; font:inherit; font-weight:800; font-size:19px; cursor:pointer; margin-top:12px; color:#fff; }
+  .in { background:#16a34a; } .out { background:#dc2626; } .check { background:#3C3489; }
+  button:disabled { opacity:.6; }
+  .msg { color:#b91c1c; font-size:15px; margin-top:8px; text-align:center; }
+  .status { text-align:center; font-size:19px; font-weight:700; }
+  .mute { color:#64748b; font-size:14px; }
+  ul { padding-left:18px; margin:6px 0; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<header><b id="biz">Time clock</b><span id="now"></span></header>
+<main>
+  <div class="card" id="pick">
+    <label for="who">Your name</label><select id="who"></select>
+    <label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400;font-size:14px;margin-top:12px"><input id="loc" type="checkbox" style="width:20px;height:20px" checked> Share my location when I clock in or out</label>
+    <button class="in" id="btnIn">Clock in</button>
+    <button class="out" id="btnOut">Clock out</button>
+    <button class="check" id="btnCheck" style="font-size:16px;padding:12px">My hours and shifts</button>
+    <div class="msg" id="msg"></div>
+  </div>
+  <div class="card hidden" id="result">
+    <div class="status" id="status"></div>
+    <p class="mute" id="hours" style="text-align:center"></p>
+    <div id="shifts"></div>
+    <button class="check" id="done" style="font-size:16px;padding:12px">Done</button>
+  </div>
+</main>
+<script>
+  const API = "https://cashcow-reviews-api.onrender.com/api/biz/clock";
+  const key = new URLSearchParams(location.search).get("k") || "";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML; };
+  const tick = () => $("now").textContent = new Date().toLocaleString([], { weekday: "long", hour: "numeric", minute: "2-digit" });
+  tick(); setInterval(tick, 15000);
+
+  fetch(`${API}/${encodeURIComponent(key)}`).then(r => r.ok ? r.json() : r.json().then(d => Promise.reject(d.detail)))
+    .then(d => { $("biz").textContent = d.business; $("who").innerHTML = `<option value="">Pick your name</option>` + d.staff.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(""); })
+    .catch(e => { $("pick").innerHTML = `<p>${esc(e || "This clock link isn't valid. Ask your manager for the right one.")}</p>`; });
+
+  function where() {
+    return new Promise((res) => {
+      if (!$("loc").checked || !navigator.geolocation) return res({});
+      navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lng: p.coords.longitude }), () => res({}), { timeout: 6000, maximumAge: 60000 });
+    });
+  }
+  async function go(action) {
+    $("msg").textContent = "";
+    if (!$("who").value) return $("msg").textContent = "Pick your name.";
+    if (!/^\d{4,6}$/.test($("pin").value)) return $("msg").textContent = "Type your PIN.";
+    document.querySelectorAll("#pick button").forEach(b => b.disabled = true);
+    const spot = action === "status" ? {} : await where();
+    try {
+      const r = await fetch(`${API}/${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ staff_id: $("who").value, pin: $("pin").value, action, ...spot }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.detail || "Something went wrong. Try again.");
+      const t = (iso) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      $("status").innerHTML = d.clocked_in_at ? `✅ ${esc(d.name)}, you're clocked in<br><span class="mute">since ${esc(t(d.clocked_in_at))}</span>` : `👋 ${esc(d.name)}, you're clocked out`;
+      $("hours").textContent = `${d.hours_this_week.toFixed(2)} hours this week`;
+      $("shifts").innerHTML = d.shifts.length ? `<b>Your next shifts</b><ul>` + d.shifts.map(s => `<li>${esc(new Date(s.starts_at).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }))}, ${esc(t(s.starts_at))}–${esc(t(s.ends_at))}${s.note ? " · " + esc(s.note) : ""}</li>`).join("") + `</ul>` : `<p class="mute">No upcoming shifts.</p>`;
+      $("pick").classList.add("hidden"); $("result").classList.remove("hidden");
+    } catch (e) { $("msg").textContent = e.message; }
+    document.querySelectorAll("#pick button").forEach(b => b.disabled = false);
+  }
+  $("btnIn").onclick = () => go("in");
+  $("btnOut").onclick = () => go("out");
+  $("btnCheck").onclick = () => go("status");
+  $("done").onclick = () => { $("pin").value = ""; $("who").value = ""; $("result").classList.add("hidden"); $("pick").classList.remove("hidden"); };
+</script>
+</body>
+</html>

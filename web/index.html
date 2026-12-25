@@ -76,6 +76,7 @@
     <div class="tabs">
       <button data-tab="docs" class="on">🧾 Quotes & invoices</button>
       <button data-tab="customers">👥 Customers</button>
+      <button data-tab="staff">🗓️ Staff & time clock</button>
       <button data-tab="profile">⚙️ My business</button>
       <button data-tab="more">✨ More tools</button>
     </div>
@@ -119,6 +120,45 @@
       <div id="customers"></div>
     </div>
 
+    <div id="tab-staff" class="hidden">
+      <div class="card">
+        <h2>⏱️ Your time clock</h2>
+        <p>Staff open this link on their phone (or a tablet at the shop), pick their name, type their PIN and tap Clock in.</p>
+        <pre id="clockUrl" style="white-space:pre-wrap;word-break:break-all;background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;font-size:13px"></pre>
+        <button class="ghost small" id="copyClock">Copy link</button>
+      </div>
+      <div class="card">
+        <h2>Team</h2>
+        <div id="staffList"></div>
+        <h3>Add someone</h3>
+        <label for="s-name">Name</label><input id="s-name" maxlength="80">
+        <label for="s-role">Job (optional)</label><input id="s-role" maxlength="60" placeholder="Technician">
+        <label for="s-phone">Phone (optional)</label><input id="s-phone" type="tel" maxlength="30">
+        <label for="s-pin">Clock-in PIN <span class="hint">4 to 6 digits, tell them privately</span></label><input id="s-pin" inputmode="numeric" maxlength="6">
+        <label for="s-rate">Hourly pay $ <span class="hint">optional, for payroll totals</span></label><input id="s-rate" type="number" min="0" step="0.01">
+        <div id="staffMsg" class="msg"></div>
+        <button id="addStaff" style="margin-top:10px;width:100%">Add to team</button>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <button class="ghost small" id="wkPrev">‹ Prev</button><b id="wkLabel"></b><button class="ghost small" id="wkNext">Next ›</button>
+        </div>
+        <h3>Schedule</h3>
+        <div id="shiftList"></div>
+        <label for="sh-staff">Add a shift for</label><select id="sh-staff"></select>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+          <div><label for="sh-day">Day</label><input id="sh-day" type="date"></div>
+          <div><label for="sh-start">Start</label><input id="sh-start" type="time" value="09:00"></div>
+          <div><label for="sh-end">End</label><input id="sh-end" type="time" value="17:00"></div>
+        </div>
+        <div id="shiftMsg" class="msg"></div>
+        <button id="addShift" style="margin-top:10px;width:100%">Add shift</button>
+        <h3>Timesheet</h3>
+        <div id="timesheet"></div>
+        <button class="ghost small" id="csv" style="margin-top:8px">Download for payroll (CSV)</button>
+      </div>
+    </div>
+
     <div id="tab-profile" class="hidden">
       <div class="card">
         <h2>Shown on your quotes and invoices</h2>
@@ -136,7 +176,6 @@
     <div id="tab-more" class="hidden">
       <div class="card"><p>More tools are coming to this app, all sharing your customer list:</p></div>
       <div class="card soon"><h2>⭐ Review booster</h2><p>Ask every customer for a review after the job; unhappy ones come to you privately.</p><span class="tag">Coming soon</span></div>
-      <div class="card soon"><h2>🗓️ Staff scheduler and time clock</h2><p>Shifts, swaps and clock in/out from a phone.</p><span class="tag">Coming soon</span></div>
       <div class="card soon"><h2>✅ Daily checklists</h2><p>Opening, closing and inspection checklists with photo proof.</p><span class="tag">Coming soon</span></div>
       <div class="card soon"><h2>📣 Social post maker</h2><p>A week of posts for your business in one tap.</p><span class="tag">Coming soon</span></div>
       <div class="card soon"><h2>🧾 Receipt scanner</h2><p>Snap receipts; they're sorted and totaled for taxes.</p><span class="tag">Coming soon</span></div>
@@ -287,6 +326,69 @@
   };
   $("importAP").onclick = async () => { try { const d = await api("/customers/import-answerpro", { method: "POST" }); note($("custMsg"), `Added ${d.added} from AnswerPro ✓`, true); loadCustomers(); } catch (e) { note($("custMsg"), e.message); } };
 
+  // ---- staff and time clock
+  let staff = [], weekStart = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; })();
+  let sheet = null;
+  const fmtT = (iso) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const fmtD = (iso) => new Date(iso).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  async function loadStaff() {
+    let d; try { d = await api("/staff"); } catch (e) { $("staffList").textContent = e.message; return; }
+    staff = d.staff; $("clockUrl").textContent = d.clock_url;
+    $("staffList").innerHTML = staff.length ? staff.map(p => `<div class="doc"><b>${esc(p.name)}</b> ${p.role ? `· ${esc(p.role)}` : ""}
+      ${p.clocked_in_at ? `<span class="tag paid">On the clock since ${esc(fmtT(p.clocked_in_at))}</span>` : ""}${p.active ? "" : `<span class="tag void">Inactive</span>`}
+      <div class="hint">${p.hourly_rate ? money(p.hourly_rate) + "/hr" : ""} ${p.phone ? "· " + esc(p.phone) : ""}</div>
+      <div class="actions"><button class="small ghost" data-pin="${p.id}">New PIN</button><button class="small ghost" data-act="${p.id}">${p.active ? "Remove from clock" : "Bring back"}</button></div></div>`).join("")
+      : `<p class="hint">No one yet.</p>`;
+    $("sh-staff").innerHTML = staff.filter(p => p.active).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("");
+    const upd = (p, extra) => api(`/staff/${p.id}`, { method: "POST", body: JSON.stringify({ name: p.name, phone: p.phone, role: p.role, hourly_rate: p.hourly_rate, active: p.active, pin: "", ...extra }) });
+    document.querySelectorAll("[data-pin]").forEach(b => b.onclick = async () => { const p = staff.find(x => x.id === b.dataset.pin); const pin = prompt(`New 4 to 6 digit PIN for ${p.name}:`); if (pin && /^\d{4,6}$/.test(pin)) { await upd(p, { pin }).catch(e => alert(e.message)); alert("PIN changed."); } });
+    document.querySelectorAll("[data-act]").forEach(b => b.onclick = async () => { const p = staff.find(x => x.id === b.dataset.act); await upd(p, { active: !p.active }).catch(e => alert(e.message)); loadStaff(); });
+  }
+  $("copyClock").onclick = async () => { try { await navigator.clipboard.writeText($("clockUrl").textContent); $("copyClock").textContent = "Copied ✓"; } catch {} };
+  $("addStaff").onclick = async () => {
+    if (!$("s-name").value.trim()) return note($("staffMsg"), "Add their name.");
+    if (!/^\d{4,6}$/.test($("s-pin").value)) return note($("staffMsg"), "Give them a 4 to 6 digit PIN.");
+    try { await api("/staff", { method: "POST", body: JSON.stringify({ name: $("s-name").value, role: $("s-role").value, phone: $("s-phone").value, pin: $("s-pin").value,
+      hourly_rate: Math.round(Number($("s-rate").value || 0) * 100) }) });
+      ["s-name", "s-role", "s-phone", "s-pin", "s-rate"].forEach(id => $(id).value = ""); note($("staffMsg"), "Added ✓", true); loadStaff(); } catch (e) { note($("staffMsg"), e.message); }
+  };
+  async function loadWeek() {
+    const end = new Date(weekStart); end.setDate(end.getDate() + 6);
+    $("wkLabel").textContent = `${weekStart.toLocaleDateString([], { month: "short", day: "numeric" })} – ${end.toLocaleDateString([], { month: "short", day: "numeric" })}`;
+    if (!$("sh-day").value) $("sh-day").value = new Date().toISOString().slice(0, 10);
+    const start = encodeURIComponent(weekStart.toISOString());
+    const name = (id) => (staff.find(p => p.id === id) || {}).name || "?";
+    try {
+      const [sh, ts] = await Promise.all([api(`/shifts?start=${start}`), api(`/timesheet?start=${start}`)]);
+      sheet = ts;
+      $("shiftList").innerHTML = sh.shifts.length ? sh.shifts.map(x => `<div class="doc" style="display:flex;justify-content:space-between;align-items:center">
+        <span><b>${esc(fmtD(x.starts_at))}</b> ${esc(fmtT(x.starts_at))}–${esc(fmtT(x.ends_at))} · ${esc(name(x.staff_id))}</span>
+        <button class="small ghost" data-delshift="${x.id}">✕</button></div>`).join("") : `<p class="hint">No shifts this week.</p>`;
+      $("timesheet").innerHTML = ts.totals.length ? `<table style="width:100%;border-collapse:collapse;font-size:15px"><tr><th style="text-align:left">Name</th><th style="text-align:right">Hours</th><th style="text-align:right">Pay</th></tr>`
+        + ts.totals.map(t => `<tr><td>${esc(t.name)}</td><td style="text-align:right">${t.hours.toFixed(2)}</td><td style="text-align:right">${t.pay ? money(t.pay) : "-"}</td></tr>`).join("") + `</table>`
+        + ts.punches.map(p => `<div class="hint">${esc(name(p.staff_id))}: ${esc(fmtD(p.in_at))} ${esc(fmtT(p.in_at))} – ${p.out_at ? esc(fmtT(p.out_at)) : "still on the clock"}${p.edited ? " (edited)" : ""}</div>`).join("")
+        : `<p class="hint">No hours clocked this week.</p>`;
+      document.querySelectorAll("[data-delshift]").forEach(b => b.onclick = async () => { await api(`/shifts/${b.dataset.delshift}/delete`, { method: "POST" }).catch(() => {}); loadWeek(); });
+    } catch (e) { $("shiftList").textContent = e.message; }
+  }
+  $("wkPrev").onclick = () => { weekStart.setDate(weekStart.getDate() - 7); loadWeek(); };
+  $("wkNext").onclick = () => { weekStart.setDate(weekStart.getDate() + 7); loadWeek(); };
+  $("addShift").onclick = async () => {
+    const day = $("sh-day").value; if (!day || !$("sh-staff").value) return note($("shiftMsg"), "Pick a person and a day.");
+    const a = new Date(`${day}T${$("sh-start").value}`), b = new Date(`${day}T${$("sh-end").value}`);
+    if (b <= a) b.setDate(b.getDate() + 1);
+    try { await api("/shifts", { method: "POST", body: JSON.stringify({ staff_id: $("sh-staff").value, starts_at: a.toISOString(), ends_at: b.toISOString() }) });
+      note($("shiftMsg"), "Added ✓", true); loadWeek(); } catch (e) { note($("shiftMsg"), e.message); }
+  };
+  $("csv").onclick = () => {
+    if (!sheet) return;
+    const name = (id) => (staff.find(p => p.id === id) || {}).name || "";
+    const rows = [["Name", "Clock in", "Clock out", "Hours"], ...sheet.punches.map(p => [name(p.staff_id), new Date(p.in_at).toLocaleString(), p.out_at ? new Date(p.out_at).toLocaleString() : "",
+      p.out_at ? ((new Date(p.out_at) - new Date(p.in_at)) / 3600000).toFixed(2) : ""]), [], ["Name", "Total hours", "Pay"], ...sheet.totals.map(t => [t.name, t.hours.toFixed(2), (t.pay / 100).toFixed(2)])];
+    const csv = rows.map(r => r.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `timesheet-${weekStart.toISOString().slice(0, 10)}.csv`; a.click();
+  };
+
   // ---- profile
   $("saveProf").onclick = async () => {
     try { await api("/profile", { method: "POST", body: JSON.stringify({ business_name: $("p-name").value, phone: $("p-phone").value, address: $("p-addr").value,
@@ -296,7 +398,8 @@
   // ---- tabs
   document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
     document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-    for (const t of ["docs", "customers", "profile", "more"]) show($("tab-" + t), t === b.dataset.tab);
+    for (const t of ["docs", "customers", "staff", "profile", "more"]) show($("tab-" + t), t === b.dataset.tab);
+    if (b.dataset.tab === "staff") loadStaff().then(loadWeek);
   });
   if (new URLSearchParams(location.search).get("connect")) history.replaceState(null, "", location.pathname);
 </script>
