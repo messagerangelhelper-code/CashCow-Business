@@ -41,6 +41,7 @@
     <div class="status" id="status"></div>
     <p class="mute" id="hours" style="text-align:center"></p>
     <div id="shifts"></div>
+    <div id="open"></div>
     <div id="lists"></div>
     <button class="check" id="done" style="font-size:16px;padding:12px">Done</button>
   </div>
@@ -79,7 +80,7 @@
       $("hours").textContent = `${d.hours_this_week.toFixed(2)} hours this week`;
       $("shifts").innerHTML = d.shifts.length ? `<b>Your next shifts</b><ul>` + d.shifts.map(s => `<li>${esc(new Date(s.starts_at).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }))}, ${esc(t(s.starts_at))}–${esc(t(s.ends_at))}${s.note ? " · " + esc(s.note) : ""}</li>`).join("") + `</ul>` : `<p class="mute">No upcoming shifts.</p>`;
       $("pick").classList.add("hidden"); $("result").classList.remove("hidden");
-      loadLists();
+      loadLists(); loadOpen();
     } catch (e) { $("msg").textContent = e.message; }
     document.querySelectorAll("#pick button").forEach(b => b.disabled = false);
   }
@@ -111,10 +112,28 @@
       cb.disabled = false;
     });
   }
+  async function loadOpen() {
+    const c = { staff_id: $("who").value, pin: $("pin").value };
+    const r = await fetch(`${API}/${encodeURIComponent(key)}/open-shifts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(c) });
+    const d = await r.json().catch(() => ({ shifts: [] }));
+    if (!["RN", "LPN", "CNA"].includes(d.role)) { $("open").innerHTML = ""; return; }
+    const t = (iso) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    $("open").innerHTML = `<div style="margin-top:14px"><b>🩺 Open ${esc(d.role)} shifts</b>` + ((d.shifts || []).map(x => `<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin-top:8px">
+      <b>${esc(new Date(x.starts_at).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }))}</b> ${esc(t(x.starts_at))}–${esc(t(x.ends_at))}<br>
+      <span class="mute">${esc(x.facility)}${x.address ? " · " + esc(x.address) : ""}${x.note ? " · " + esc(x.note) : ""}</span>
+      ${x.missing.length ? `<div class="msg" style="text-align:left">Can't claim yet. Missing or expired: ${esc(x.missing.join(", "))}</div>`
+        : `<button class="in" style="font-size:16px;padding:10px" data-claim="${esc(x.id)}">Claim this shift</button>`}</div>`).join("") || `<p class="mute">No open shifts right now.</p>`) + `</div>`;
+    document.querySelectorAll("[data-claim]").forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      const r = await fetch(`${API}/${encodeURIComponent(key)}/claim`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...c, shift_id: b.dataset.claim }) });
+      const x = await r.json().catch(() => ({}));
+      if (r.ok) { b.textContent = "It's yours ✓"; setTimeout(() => go("status"), 800); } else { alert(x.detail || "Couldn't claim it. Try again."); b.disabled = false; loadOpen(); }
+    });
+  }
   $("btnIn").onclick = () => go("in");
   $("btnOut").onclick = () => go("out");
   $("btnCheck").onclick = () => go("status");
-  $("done").onclick = () => { creds = {}; $("lists").innerHTML = ""; $("pin").value = ""; $("who").value = ""; $("result").classList.add("hidden"); $("pick").classList.remove("hidden"); };
+  $("done").onclick = () => { creds = {}; $("lists").innerHTML = ""; $("open").innerHTML = ""; $("pin").value = ""; $("who").value = ""; $("result").classList.add("hidden"); $("pick").classList.remove("hidden"); };
 </script>
 </body>
 </html>

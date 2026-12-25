@@ -49,7 +49,8 @@
 <body>
 <header><div class="row">
   <div class="brand">🐮 CashCow Business<span>Quotes, invoices and more</span></div>
-  <button id="signout" class="ghost small hidden" style="background:transparent;color:#fff;border-color:#fff">Sign out</button>
+  <div><button id="guideBtn" class="ghost small hidden" style="background:transparent;color:#fff;border-color:#fff">❓ Guide</button>
+  <button id="signout" class="ghost small hidden" style="background:transparent;color:#fff;border-color:#fff">Sign out</button></div>
 </div></header>
 <main>
   <section id="auth" class="hidden">
@@ -68,6 +69,11 @@
 
   <section id="app" class="hidden">
     <div id="planLine" class="hint" style="margin:-4px 0 10px;font-weight:600"></div>
+    <div id="guide" class="card banner hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0" id="guideTitle">Getting started</h2><button class="ghost small" id="guideClose">Hide</button></div>
+      <p class="hint" id="guideSub"></p>
+      <ol id="guideSteps" style="padding-left:20px;margin:6px 0"></ol>
+    </div>
     <div id="connectBanner" class="card banner hidden">
       <h2>💳 Get paid by card</h2>
       <p>Connect your own Stripe account (a few minutes) so customers can pay your invoices by card. The money goes straight to your bank.</p>
@@ -77,6 +83,7 @@
       <button data-tab="docs" class="on">🧾 Quotes & invoices</button>
       <button data-tab="customers">👥 Customers</button>
       <button data-tab="staff">🗓️ Staff & time clock</button>
+      <button data-tab="staffing" id="staffingTab" class="hidden">🩺 Nurse staffing</button>
       <button data-tab="reviews">⭐ Reviews</button>
       <button data-tab="checklists">✅ Checklists</button>
       <button data-tab="posts">📣 Posts</button>
@@ -136,7 +143,8 @@
         <div id="staffList"></div>
         <h3>Add someone</h3>
         <label for="s-name">Name</label><input id="s-name" maxlength="80">
-        <label for="s-role">Job (optional)</label><input id="s-role" maxlength="60" placeholder="Technician">
+        <label for="s-role">Job <span class="hint">for nurse staffing use RN, LPN or CNA</span></label><input id="s-role" maxlength="60" list="roleList" placeholder="Technician">
+        <datalist id="roleList"><option value="RN"><option value="LPN"><option value="CNA"></datalist>
         <label for="s-phone">Phone (optional)</label><input id="s-phone" type="tel" maxlength="30">
         <label for="s-pin">Clock-in PIN <span class="hint">4 to 6 digits, tell them privately</span></label><input id="s-pin" inputmode="numeric" maxlength="6">
         <label for="s-rate">Hourly pay $ <span class="hint">optional, for payroll totals</span></label><input id="s-rate" type="number" min="0" step="0.01">
@@ -160,6 +168,79 @@
         <h3>Timesheet</h3>
         <div id="timesheet"></div>
         <button class="ghost small" id="csv" style="margin-top:8px">Download for payroll (CSV)</button>
+      </div>
+    </div>
+
+    <div id="tab-staffing" class="hidden">
+      <div class="card" id="credAlerts"></div>
+      <div class="card">
+        <h2>Nurses</h2>
+        <p class="hint">A nurse can claim a shift only when their license, CPR/BLS and TB test are current. Add nurses (with role RN, LPN or CNA) in <b>Staff & time clock</b>.</p>
+        <div id="nurseList"></div>
+        <h3>Add a credential</h3>
+        <label for="cr-staff">Nurse</label><select id="cr-staff"></select>
+        <label for="cr-kind">Type</label><select id="cr-kind"></select>
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:6px">
+          <div><label for="cr-num">License or certificate number</label><input id="cr-num" maxlength="60"></div>
+          <div><label for="cr-state">State</label><input id="cr-state" maxlength="2" placeholder="TX"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <div><label for="cr-exp">Expires</label><input id="cr-exp" type="date"></div>
+          <div><label for="cr-ver">Verified on</label><input id="cr-ver" type="date"></div>
+        </div>
+        <label for="cr-how">How you verified it <span class="hint">e.g. Texas Board of Nursing lookup</span></label><input id="cr-how" maxlength="120">
+        <label class="ghost" style="display:block;text-align:center;border:1px solid var(--p);color:var(--p);padding:10px;border-radius:10px;cursor:pointer;margin-top:10px">📷 Add a photo of the card (optional)
+          <input id="cr-photo" type="file" accept="image/*" style="display:none"></label>
+        <div id="crMsg" class="msg"></div>
+        <button id="addCred" style="margin-top:10px;width:100%">Save credential</button>
+      </div>
+      <div class="card">
+        <h2>Facilities</h2>
+        <div id="facList"></div>
+        <h3>Add a facility</h3>
+        <label for="fa-name">Facility name</label><input id="fa-name" maxlength="120" placeholder="Sunrise Nursing & Rehab">
+        <label for="fa-addr">Address</label><input id="fa-addr" maxlength="300">
+        <label for="fa-contact">Scheduling contact</label><input id="fa-contact" maxlength="120">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <div><label for="fa-email">Billing email</label><input id="fa-email" type="email" maxlength="120"></div>
+          <div><label for="fa-phone">Phone</label><input id="fa-phone" type="tel" maxlength="30"></div>
+        </div>
+        <label>Bill rates per hour $</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+          <input id="fa-rn" type="number" min="0" step="0.01" placeholder="RN"><input id="fa-lpn" type="number" min="0" step="0.01" placeholder="LPN"><input id="fa-cna" type="number" min="0" step="0.01" placeholder="CNA">
+        </div>
+        <div id="faMsg" class="msg"></div>
+        <button id="addFac" style="margin-top:10px;width:100%">Save facility</button>
+      </div>
+      <div class="card">
+        <h2>Open shift board</h2>
+        <p class="hint">Post shifts; nurses with the right role and current credentials claim them on the time clock page. First to claim gets it.</p>
+        <label for="os-fac">Facility</label><select id="os-fac"></select>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <div><label for="os-role">Role</label><select id="os-role"><option>RN</option><option>LPN</option><option selected>CNA</option></select></div>
+          <div><label for="os-count">How many</label><input id="os-count" type="number" min="1" max="20" value="1"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+          <div><label for="os-day">Day</label><input id="os-day" type="date"></div>
+          <div><label for="os-start">Start</label><input id="os-start" type="time" value="07:00"></div>
+          <div><label for="os-end">End</label><input id="os-end" type="time" value="19:00"></div>
+        </div>
+        <label for="os-note">Note (optional)</label><input id="os-note" maxlength="200" placeholder="Memory care unit, ask for Charge Nurse Kim">
+        <div id="osMsg" class="msg"></div>
+        <button id="postShift" style="margin-top:10px;width:100%">Post shift</button>
+        <h3>Next 2 weeks</h3>
+        <div id="board"></div>
+      </div>
+      <div class="card">
+        <h2>Bill a facility</h2>
+        <p class="hint">Makes a draft invoice from the facility's filled shifts in those dates, at its bill rates. Review it in Quotes & invoices, then send.</p>
+        <label for="bi-fac">Facility</label><select id="bi-fac"></select>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <div><label for="bi-start">From</label><input id="bi-start" type="date"></div>
+          <div><label for="bi-end">To</label><input id="bi-end" type="date"></div>
+        </div>
+        <div id="biMsg" class="msg"></div>
+        <button id="billFac" style="margin-top:10px;width:100%">Make invoice</button>
       </div>
     </div>
 
@@ -226,6 +307,8 @@
     <div id="tab-profile" class="hidden">
       <div class="card">
         <h2>Shown on your quotes and invoices</h2>
+        <label for="p-ind">Type of business</label>
+        <select id="p-ind"><option value="">Any business</option><option value="nurse_staffing">Nurse staffing agency</option></select>
         <label for="p-name">Business name</label><input id="p-name" maxlength="120">
         <label for="p-phone">Phone</label><input id="p-phone" type="tel" maxlength="30">
         <label for="p-addr">Address</label><input id="p-addr" maxlength="300">
@@ -284,7 +367,7 @@
   $("signout").onclick = () => sb.auth.signOut();
 
   async function render() {
-    show($("auth"), !session); show($("app"), !!session); show($("signout"), !!session);
+    show($("auth"), !session); show($("app"), !!session); show($("signout"), !!session); show($("guideBtn"), !!session);
     if (!session) return;
     await loadMe(); loadDocs(); loadCustomers();
   }
@@ -298,6 +381,9 @@
     $("payoutStatus").textContent = a.charges_enabled ? "✓ Connected. Customers can pay your invoices by card." : "Not connected yet.";
     $("p-name").value = a.business_name || ""; $("p-phone").value = a.phone || ""; $("p-addr").value = a.address || "";
     $("p-logo").value = a.logo_url || ""; $("p-pay").value = a.payment_note || "";
+    $("p-ind").value = a.industry || "";
+    show($("staffingTab"), a.industry === "nurse_staffing");
+    paintGuide();
     $("p-google").value = a.google_review_url || ""; $("p-yelp").value = a.yelp_review_url || ""; $("p-fb").value = a.facebook_review_url || ""; $("p-auto").checked = !!a.auto_review;
   }
   $("connect").onclick = async () => { $("connect").disabled = true; try { location.href = (await api("/connect", { method: "POST" })).url; } catch (e) { alert(e.message); $("connect").disabled = false; } };
@@ -574,10 +660,124 @@
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `receipts-${rcMonth}.csv`; a.click();
   };
 
+  // ---- nurse staffing
+  let staffing = null;
+  const opts = (list, label = (x) => x.name) => list.map(x => `<option value="${esc(x.id)}">${esc(label(x))}</option>`).join("");
+  async function loadStaffing() {
+    try { staffing = await api("/staffing"); if (!staff.length) staff = (await api("/staff")).staff; } catch (e) { $("credAlerts").textContent = e.message; return; }
+    const nurses = staff.filter(p => p.active);
+    const nameOf = (id) => (staff.find(p => p.id === id) || {}).name || "?";
+    const bad = staffing.credentials.filter(c => c.state_of !== "ok");
+    $("credAlerts").innerHTML = `<h2>⚠️ Credentials to renew</h2>` + (bad.length ? bad.map(c => `<div class="doc"><b>${esc(nameOf(c.staff_id))}</b> · ${esc(c.kind)}
+      <span class="tag ${c.state_of === "expired" ? "overdue" : "accepted"}">${c.state_of === "expired" ? "Expired" : "Expires"} ${esc(c.expires_on)}</span></div>`).join("") : `<p class="hint">Everything is current ✓</p>`);
+    $("nurseList").innerHTML = nurses.map(p => {
+      const gaps = staffing.gaps[p.id] || [], mine = staffing.credentials.filter(c => c.staff_id === p.id);
+      return `<div class="doc"><b>${esc(p.name)}</b> <span class="tag">${esc(p.role || "no role")}</span>
+        ${["RN", "LPN", "CNA"].includes(p.role) ? (gaps.length ? `<span class="tag overdue">Missing: ${esc(gaps.join(", "))}</span>` : `<span class="tag paid">Ready to work ✓</span>`) : `<span class="hint">Set role to RN, LPN or CNA</span>`}
+        ${mine.map(c => `<div class="hint">${c.state_of === "ok" ? "✅" : c.state_of === "soon" ? "🟡" : "🔴"} ${esc(c.kind)}${c.number ? " #" + esc(c.number) : ""}${c.state ? " (" + esc(c.state) + ")" : ""}${c.expires_on ? " · expires " + esc(c.expires_on) : ""}${c.photo_url ? ` · <a href="${esc(c.photo_url)}" target="_blank" rel="noopener">photo</a>` : ""} <a href="#" data-delcred="${c.id}">remove</a></div>`).join("")}</div>`;
+    }).join("") || `<p class="hint">No nurses yet.</p>`;
+    document.querySelectorAll("[data-delcred]").forEach(a => a.onclick = async (e) => { e.preventDefault(); if (confirm("Remove this credential?")) { await api(`/credentials/${a.dataset.delcred}/delete`, { method: "POST" }).catch(() => {}); loadStaffing(); } });
+    $("cr-staff").innerHTML = opts(nurses); $("cr-kind").innerHTML = staffing.kinds.map(k => `<option>${esc(k)}</option>`).join("");
+    const facs = staffing.facilities.filter(f => f.active);
+    $("facList").innerHTML = facs.map(f => `<div class="doc"><b>${esc(f.name)}</b><div class="hint">${esc(f.address)} ${f.contact_name ? "· " + esc(f.contact_name) : ""}</div>
+      <div class="hint">${["RN", "LPN", "CNA"].map(r => (f.rates || {})[r] ? `${r} ${money(f.rates[r])}/hr` : "").filter(Boolean).join(" · ") || "No bill rates yet"}</div></div>`).join("") || `<p class="hint">No facilities yet.</p>`;
+    $("os-fac").innerHTML = opts(facs); $("bi-fac").innerHTML = opts(facs);
+    if (!$("os-day").value) $("os-day").value = new Date().toISOString().slice(0, 10);
+    if (!$("bi-start").value) { const d = new Date(); d.setDate(d.getDate() - 7); $("bi-start").value = d.toISOString().slice(0, 10); $("bi-end").value = new Date().toISOString().slice(0, 10); }
+    loadBoard();
+  }
+  async function loadBoard() {
+    let d; try { d = await api("/open-shifts"); } catch (e) { $("board").textContent = e.message; return; }
+    const facName = (id) => ((staffing.facilities || []).find(f => f.id === id) || {}).name || "?";
+    $("board").innerHTML = d.shifts.map(x => {
+      const a = new Date(x.starts_at), b = new Date(x.ends_at);
+      const fit = staff.filter(p => p.active && p.role === x.role);
+      return `<div class="doc"><div class="top"><div><b>${esc(a.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }))}</b>
+        ${esc(a.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }))}–${esc(b.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }))} · ${esc(x.role)}<br>
+        <span class="hint">${esc(facName(x.facility_id))}${x.note ? " · " + esc(x.note) : ""}</span></div>
+        <span class="tag ${x.status === "open" ? "overdue" : "paid"}">${x.status === "open" ? "Open" : "Filled"}${x.billed ? " · billed" : ""}</span></div>
+        <div class="actions"><select data-assign="${x.id}" style="width:auto;padding:6px"><option value="">${x.status === "open" ? "Assign a nurse…" : "Reopen shift"}</option>
+          ${fit.map(p => `<option value="${p.id}" ${p.id === x.staff_id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>
+          <button class="small ghost" data-cancelshift="${x.id}">Cancel</button></div></div>`;
+    }).join("") || `<p class="hint">No shifts posted for the next 2 weeks.</p>`;
+    document.querySelectorAll("[data-assign]").forEach(sel => sel.onchange = async () => {
+      try { await api(`/shifts/${sel.dataset.assign}/assign`, { method: "POST", body: JSON.stringify({ staff_id: sel.value }) }); } catch (e) { alert(e.message); }
+      loadBoard();
+    });
+    document.querySelectorAll("[data-cancelshift]").forEach(b => b.onclick = async () => { if (confirm("Cancel this shift?")) { await api(`/shifts/${b.dataset.cancelshift}/cancel`, { method: "POST" }).catch(() => {}); loadBoard(); } });
+  }
+  $("addCred").onclick = async () => {
+    if (!$("cr-staff").value) return note($("crMsg"), "Add a nurse in Staff & time clock first.");
+    const f = $("cr-photo").files && $("cr-photo").files[0];
+    $("addCred").disabled = true;
+    try {
+      await api("/credentials", { method: "POST", body: JSON.stringify({ staff_id: $("cr-staff").value, kind: $("cr-kind").value, number: $("cr-num").value,
+        state: $("cr-state").value, expires_on: $("cr-exp").value, verified_on: $("cr-ver").value, verified_how: $("cr-how").value, photo: f ? await shrinkPhoto(f) : "" }) });
+      ["cr-num", "cr-exp", "cr-ver", "cr-how"].forEach(id => $(id).value = ""); $("cr-photo").value = ""; note($("crMsg"), "Saved ✓", true); loadStaffing();
+    } catch (e) { note($("crMsg"), e.message); }
+    $("addCred").disabled = false;
+  };
+  $("addFac").onclick = async () => {
+    if (!$("fa-name").value.trim()) return note($("faMsg"), "Add the facility name.");
+    const c = (id) => Math.round(Number($(id).value || 0) * 100);
+    try { await api("/facilities", { method: "POST", body: JSON.stringify({ name: $("fa-name").value, address: $("fa-addr").value, contact_name: $("fa-contact").value,
+      email: $("fa-email").value, phone: $("fa-phone").value, rates: { RN: c("fa-rn"), LPN: c("fa-lpn"), CNA: c("fa-cna") } }) });
+      ["fa-name", "fa-addr", "fa-contact", "fa-email", "fa-phone", "fa-rn", "fa-lpn", "fa-cna"].forEach(id => $(id).value = ""); note($("faMsg"), "Saved ✓", true); loadStaffing(); }
+    catch (e) { note($("faMsg"), e.message); }
+  };
+  $("postShift").onclick = async () => {
+    if (!$("os-fac").value) return note($("osMsg"), "Add a facility first.");
+    const day = $("os-day").value, a = new Date(`${day}T${$("os-start").value}`), b = new Date(`${day}T${$("os-end").value}`);
+    if (b <= a) b.setDate(b.getDate() + 1);
+    try { const d = await api("/open-shifts", { method: "POST", body: JSON.stringify({ facility_id: $("os-fac").value, role: $("os-role").value, starts_at: a.toISOString(),
+      ends_at: b.toISOString(), note: $("os-note").value, count: Number($("os-count").value || 1) }) }); note($("osMsg"), `Posted ${d.posted} ✓`, true); loadBoard(); }
+    catch (e) { note($("osMsg"), e.message); }
+  };
+  $("billFac").onclick = async () => {
+    if (!$("bi-fac").value) return note($("biMsg"), "Pick a facility.");
+    try { const d = await api(`/facilities/${$("bi-fac").value}/invoice`, { method: "POST", body: JSON.stringify({ start: $("bi-start").value, end: $("bi-end").value }) });
+      note($("biMsg"), `Draft invoice ${d.document.number} made from ${d.shifts} shifts (${money(d.document.total)}). Open Quotes & invoices to send it.`, true); loadDocs(); loadBoard(); }
+    catch (e) { note($("biMsg"), e.message); }
+  };
+
+  // ---- guide
+  const GUIDES = {
+    general: { title: "Getting started", sub: "Six quick steps. Tap a step to go there.", steps: [
+      ["Fill in My business (name, phone, logo)", "profile"], ["Connect payouts so customers can pay by card", "profile"],
+      ["Make your first quote and send it to yourself", "docs"], ["Add your team and give each a PIN", "staff"],
+      ["Share the time clock link with your team", "staff"], ["Add your Google review link, then ask a customer for a review", "reviews"]] },
+    nurse_staffing: { title: "Set up your staffing agency", sub: "Follow these in order. Tap a step to go there.", steps: [
+      ["In My business, pick “Nurse staffing agency” and add your details", "profile"],
+      ["Add each nurse in Staff & time clock, with role RN, LPN or CNA and a PIN", "staff"],
+      ["Add their license, CPR/BLS and TB test with expiry dates", "staffing"],
+      ["Add your facilities with bill rates per hour", "staffing"],
+      ["Post open shifts on the board", "staffing"],
+      ["Send nurses the time clock link: they claim shifts and clock in there", "staff"],
+      ["At the end of the week, Bill a facility, then send the invoice", "staffing"]] },
+  };
+  function paintGuide() {
+    const kind = (me && me.account && me.account.industry === "nurse_staffing") ? "nurse_staffing" : "general";
+    const g = GUIDES[kind], key = "cc_guide_done_" + kind, done = JSON.parse(localStorage.getItem(key) || "[]");
+    $("guideTitle").textContent = g.title; $("guideSub").textContent = g.sub;
+    $("guideSteps").innerHTML = g.steps.map(([t, tab], i) => `<li style="margin:6px 0"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:0">
+      <input type="checkbox" data-gstep="${i}" ${done.includes(i) ? "checked" : ""} style="width:20px;height:20px;margin-top:2px">
+      <a href="#" data-gtab="${tab}" style="${done.includes(i) ? "text-decoration:line-through;color:var(--mute)" : ""}">${esc(t)}</a></label></li>`).join("");
+    document.querySelectorAll("[data-gstep]").forEach(cb => cb.onchange = () => {
+      const d = new Set(JSON.parse(localStorage.getItem(key) || "[]")); cb.checked ? d.add(Number(cb.dataset.gstep)) : d.delete(Number(cb.dataset.gstep));
+      localStorage.setItem(key, JSON.stringify([...d])); paintGuide();
+    });
+    document.querySelectorAll("[data-gtab]").forEach(a => a.onclick = (e) => { e.preventDefault(); const t = document.querySelector(`.tabs button[data-tab="${a.dataset.gtab}"]`); if (t) t.click(); });
+    const hidden = localStorage.getItem("cc_guide_hidden_" + kind) === "1";
+    show($("guide"), !hidden && done.length < g.steps.length);
+  }
+  $("guideClose").onclick = () => { const kind = (me && me.account && me.account.industry === "nurse_staffing") ? "nurse_staffing" : "general"; localStorage.setItem("cc_guide_hidden_" + kind, "1"); show($("guide"), false); };
+  $("guideBtn").onclick = () => { ["general", "nurse_staffing"].forEach(k => localStorage.removeItem("cc_guide_hidden_" + k)); paintGuide(); show($("guide"), true); window.scrollTo(0, 0); };
+
   // ---- profile
   $("saveProf").onclick = async () => {
     try { await api("/profile", { method: "POST", body: JSON.stringify({ business_name: $("p-name").value, phone: $("p-phone").value, address: $("p-addr").value,
       logo_url: $("p-logo").value, payment_note: $("p-pay").value }) });
+      await api("/industry", { method: "POST", body: JSON.stringify({ industry: $("p-ind").value }) });
       await api("/review-links", { method: "POST", body: JSON.stringify({ google_review_url: $("p-google").value.trim(), yelp_review_url: $("p-yelp").value.trim(),
         facebook_review_url: $("p-fb").value.trim(), auto_review: $("p-auto").checked }) });
       note($("profMsg"), "Saved ✓", true); loadMe(); } catch (e) { note($("profMsg"), e.message); }
@@ -586,7 +786,8 @@
   // ---- tabs
   document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
     document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-    for (const t of ["docs", "customers", "staff", "reviews", "checklists", "posts", "receipts", "profile", "more"]) show($("tab-" + t), t === b.dataset.tab);
+    for (const t of ["docs", "customers", "staff", "staffing", "reviews", "checklists", "posts", "receipts", "profile", "more"]) show($("tab-" + t), t === b.dataset.tab);
+    if (b.dataset.tab === "staffing") loadStaffing();
     if (b.dataset.tab === "reviews") loadReviews();
     if (b.dataset.tab === "checklists") loadChecklists();
     if (b.dataset.tab === "posts") loadPosts();
