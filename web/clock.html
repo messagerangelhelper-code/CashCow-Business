@@ -41,6 +41,7 @@
     <div class="status" id="status"></div>
     <p class="mute" id="hours" style="text-align:center"></p>
     <div id="shifts"></div>
+    <div id="visits"></div>
     <div id="open"></div>
     <div id="lists"></div>
     <button class="check" id="done" style="font-size:16px;padding:12px">Done</button>
@@ -80,7 +81,7 @@
       $("hours").textContent = `${d.hours_this_week.toFixed(2)} hours this week`;
       $("shifts").innerHTML = d.shifts.length ? `<b>Your next shifts</b><ul>` + d.shifts.map(s => `<li>${esc(new Date(s.starts_at).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }))}, ${esc(t(s.starts_at))}–${esc(t(s.ends_at))}${s.note ? " · " + esc(s.note) : ""}</li>`).join("") + `</ul>` : `<p class="mute">No upcoming shifts.</p>`;
       $("pick").classList.add("hidden"); $("result").classList.remove("hidden");
-      loadLists(); loadOpen();
+      loadLists(); loadOpen(); loadVisits();
     } catch (e) { $("msg").textContent = e.message; }
     document.querySelectorAll("#pick button").forEach(b => b.disabled = false);
   }
@@ -116,7 +117,7 @@
     const c = { staff_id: $("who").value, pin: $("pin").value };
     const r = await fetch(`${API}/${encodeURIComponent(key)}/open-shifts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(c) });
     const d = await r.json().catch(() => ({ shifts: [] }));
-    if (!["RN", "LPN", "CNA"].includes(d.role)) { $("open").innerHTML = ""; return; }
+    if (!["RN", "LPN", "CNA", "Caregiver"].includes(d.role)) { $("open").innerHTML = ""; return; }
     const t = (iso) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     $("open").innerHTML = `<div style="margin-top:14px"><b>🩺 Open ${esc(d.role)} shifts</b>` + ((d.shifts || []).map(x => `<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin-top:8px">
       <b>${esc(new Date(x.starts_at).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }))}</b> ${esc(t(x.starts_at))}–${esc(t(x.ends_at))}<br>
@@ -130,10 +131,39 @@
       if (r.ok) { b.textContent = "It's yours ✓"; setTimeout(() => go("status"), 800); } else { alert(x.detail || "Couldn't claim it. Try again."); b.disabled = false; loadOpen(); }
     });
   }
+  async function visitCall(body) {
+    const c = { staff_id: $("who").value, pin: $("pin").value };
+    const spot = body.action === "list" ? {} : await where();
+    const r = await fetch(`${API}/${encodeURIComponent(key)}/visits`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...c, ...spot, ...body }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.detail || "Something went wrong. Try again.");
+    return d;
+  }
+  async function loadVisits(prefetched) {
+    let d; try { d = prefetched || await visitCall({ action: "list" }); } catch { $("visits").innerHTML = ""; return; }
+    if (!(d.visits || []).length) { $("visits").innerHTML = ""; return; }
+    const t = (iso) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    $("visits").innerHTML = `<div style="margin-top:14px"><b>🏡 My visits</b>` + d.visits.map(v => `<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin-top:8px">
+      <b>${esc(new Date(v.starts_at).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }))}</b> ${esc(t(v.starts_at))}–${esc(t(v.ends_at))} · ${esc(v.client)}<br>
+      <span class="mute">${v.address ? `<a href="https://maps.apple.com/?q=${encodeURIComponent(v.address)}" target="_blank" rel="noopener">${esc(v.address)}</a>` : ""}${v.phone ? " · " + esc(v.phone) : ""}</span>
+      ${v.client_notes ? `<div class="mute">📝 ${esc(v.client_notes)}</div>` : ""}${v.note ? `<div class="mute">${esc(v.note)}</div>` : ""}
+      ${v.checked_out_at ? `<div class="status" style="font-size:16px;margin-top:6px">✅ Done ${esc(t(v.checked_in_at))}–${esc(t(v.checked_out_at))}</div>`
+        : v.checked_in_at ? `<div class="mute" style="margin-top:6px">Checked in at ${esc(t(v.checked_in_at))}. Tick what you did:</div>
+          ${(v.tasks || []).map((task, i) => `<label style="display:flex;gap:10px;align-items:center;font-weight:400;padding:6px 0"><input type="checkbox" data-task="${esc(v.id)}" value="${i}" style="width:22px;height:22px">${esc(task)}</label>`).join("")}
+          <textarea data-note="${esc(v.id)}" maxlength="2000" placeholder="Note for the family (how they were, anything to know)" style="width:100%;min-height:70px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;letter-spacing:0;text-align:left;font-size:16px"></textarea>
+          <button class="out" style="font-size:16px;padding:10px" data-vout="${esc(v.id)}">Check out</button>`
+        : `<button class="in" style="font-size:16px;padding:10px" data-vin="${esc(v.id)}">Check in at this home</button>`}</div>`).join("") + `</div>`;
+    document.querySelectorAll("[data-vin]").forEach(b => b.onclick = async () => { b.disabled = true; try { loadVisits(await visitCall({ action: "in", shift_id: b.dataset.vin })); } catch (e) { alert(e.message); b.disabled = false; } });
+    document.querySelectorAll("[data-vout]").forEach(b => b.onclick = async () => {
+      const id = b.dataset.vout, tasks = [...document.querySelectorAll(`[data-task="${id}"]:checked`)].map(i => Number(i.value));
+      const note = (document.querySelector(`[data-note="${id}"]`) || {}).value || "";
+      b.disabled = true; try { loadVisits(await visitCall({ action: "out", shift_id: id, tasks_done: tasks, note })); } catch (e) { alert(e.message); b.disabled = false; }
+    });
+  }
   $("btnIn").onclick = () => go("in");
   $("btnOut").onclick = () => go("out");
   $("btnCheck").onclick = () => go("status");
-  $("done").onclick = () => { creds = {}; $("lists").innerHTML = ""; $("open").innerHTML = ""; $("pin").value = ""; $("who").value = ""; $("result").classList.add("hidden"); $("pick").classList.remove("hidden"); };
+  $("done").onclick = () => { creds = {}; $("lists").innerHTML = ""; $("open").innerHTML = ""; $("visits").innerHTML = ""; $("pin").value = ""; $("who").value = ""; $("result").classList.add("hidden"); $("pick").classList.remove("hidden"); };
 </script>
 </body>
 </html>

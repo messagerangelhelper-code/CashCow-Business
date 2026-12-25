@@ -84,6 +84,7 @@
       <button data-tab="customers">👥 Customers</button>
       <button data-tab="staff">🗓️ Staff & time clock</button>
       <button data-tab="staffing" id="staffingTab" class="hidden">🩺 Nurse staffing</button>
+      <button data-tab="homecare" id="homecareTab" class="hidden">🏡 Home care</button>
       <button data-tab="reviews">⭐ Reviews</button>
       <button data-tab="checklists">✅ Checklists</button>
       <button data-tab="posts">📣 Posts</button>
@@ -143,8 +144,8 @@
         <div id="staffList"></div>
         <h3>Add someone</h3>
         <label for="s-name">Name</label><input id="s-name" maxlength="80">
-        <label for="s-role">Job <span class="hint">for nurse staffing use RN, LPN or CNA</span></label><input id="s-role" maxlength="60" list="roleList" placeholder="Technician">
-        <datalist id="roleList"><option value="RN"><option value="LPN"><option value="CNA"></datalist>
+        <label for="s-role">Job <span class="hint">nurse staffing: RN, LPN or CNA · home care: Caregiver</span></label><input id="s-role" maxlength="60" list="roleList" placeholder="Technician">
+        <datalist id="roleList"><option value="Caregiver"><option value="RN"><option value="LPN"><option value="CNA"></datalist>
         <label for="s-phone">Phone (optional)</label><input id="s-phone" type="tel" maxlength="30">
         <label for="s-pin">Clock-in PIN <span class="hint">4 to 6 digits, tell them privately</span></label><input id="s-pin" inputmode="numeric" maxlength="6">
         <label for="s-rate">Hourly pay $ <span class="hint">optional, for payroll totals</span></label><input id="s-rate" type="number" min="0" step="0.01">
@@ -244,6 +245,66 @@
       </div>
     </div>
 
+    <div id="tab-homecare" class="hidden">
+      <div class="card banner"><b>For non-medical home care</b> (companion care, personal care, sitters, respite) paid by families. Not for Medicare, Medicaid or insurance-billing agencies. Don't enter diagnoses or medical details.</div>
+      <div class="card">
+        <h2>Upcoming visits</h2>
+        <div id="hcVisits"></div>
+      </div>
+      <div class="card">
+        <h2>Schedule a visit</h2>
+        <label for="hv-client">Client</label><select id="hv-client"></select>
+        <label for="hv-staff">Caregiver</label><select id="hv-staff"></select>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+          <div><label for="hv-day">Day</label><input id="hv-day" type="date"></div>
+          <div><label for="hv-start">Start</label><input id="hv-start" type="time" value="09:00"></div>
+          <div><label for="hv-end">End</label><input id="hv-end" type="time" value="13:00"></div>
+        </div>
+        <label for="hv-repeat">Repeat every week for</label>
+        <select id="hv-repeat"><option value="0">Just this once</option><option value="3">4 weeks</option><option value="7">8 weeks</option><option value="11">12 weeks</option></select>
+        <label for="hv-note">Note for the caregiver (optional)</label><input id="hv-note" maxlength="200">
+        <div id="hvMsg" class="msg"></div>
+        <button id="addVisit" style="margin-top:10px;width:100%">Schedule</button>
+      </div>
+      <div class="card">
+        <h2>Clients</h2>
+        <div id="hcClients"></div>
+        <h3>Add a client</h3>
+        <label for="hc-name">Client name</label><input id="hc-name" maxlength="120">
+        <label for="hc-addr">Home address <span class="hint">street, city, state</span></label><input id="hc-addr" maxlength="300">
+        <label for="hc-phone">Client phone</label><input id="hc-phone" type="tel" maxlength="30">
+        <h3>Family contact (gets visit updates and invoices)</h3>
+        <label for="hc-fname">Name</label><input id="hc-fname" maxlength="120">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <div><label for="hc-femail">Email</label><input id="hc-femail" type="email" maxlength="120"></div>
+          <div><label for="hc-fphone">Phone</label><input id="hc-fphone" type="tel" maxlength="30"></div>
+        </div>
+        <label>Care tasks</label><div id="hc-tasks" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+        <label for="hc-notes">Notes for caregivers <span class="hint">likes, routines, door code; no medical details</span></label><textarea id="hc-notes" maxlength="1000"></textarea>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <div><label for="hc-rate">Hourly rate $ (billed to family)</label><input id="hc-rate" type="number" min="0" step="0.01"></div>
+          <div><label for="hc-pref">Preferred caregiver</label><select id="hc-pref"></select></div>
+        </div>
+        <div id="hcMsg" class="msg"></div>
+        <button id="addClient" style="margin-top:10px;width:100%">Save client</button>
+      </div>
+      <div class="card">
+        <h2>Visit log (last 2 weeks)</h2>
+        <div id="hcLogs"></div>
+      </div>
+      <div class="card">
+        <h2>Bill a family</h2>
+        <p class="hint">Makes a draft invoice from the client's finished visits (check-in to check-out hours) at their hourly rate.</p>
+        <label for="hb-client">Client</label><select id="hb-client"></select>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <div><label for="hb-start">From</label><input id="hb-start" type="date"></div>
+          <div><label for="hb-end">To</label><input id="hb-end" type="date"></div>
+        </div>
+        <div id="hbMsg" class="msg"></div>
+        <button id="billFamily" style="margin-top:10px;width:100%">Make invoice</button>
+      </div>
+    </div>
+
     <div id="tab-reviews" class="hidden">
       <div class="card" id="revStats"></div>
       <div class="card">
@@ -308,7 +369,10 @@
       <div class="card">
         <h2>Shown on your quotes and invoices</h2>
         <label for="p-ind">Type of business</label>
-        <select id="p-ind"><option value="">Any business</option><option value="nurse_staffing">Nurse staffing agency</option></select>
+        <select id="p-ind"><option value="">Any business</option><option value="nurse_staffing">Nurse staffing agency</option><option value="home_care">Home care agency (non-medical)</option></select>
+        <label for="p-tz">Time zone</label>
+        <select id="p-tz"><option value="America/New_York">Eastern</option><option value="America/Chicago" selected>Central</option><option value="America/Denver">Mountain</option>
+          <option value="America/Phoenix">Arizona</option><option value="America/Los_Angeles">Pacific</option><option value="America/Anchorage">Alaska</option><option value="Pacific/Honolulu">Hawaii</option></select>
         <label for="p-name">Business name</label><input id="p-name" maxlength="120">
         <label for="p-phone">Phone</label><input id="p-phone" type="tel" maxlength="30">
         <label for="p-addr">Address</label><input id="p-addr" maxlength="300">
@@ -383,6 +447,8 @@
     $("p-logo").value = a.logo_url || ""; $("p-pay").value = a.payment_note || "";
     $("p-ind").value = a.industry || "";
     show($("staffingTab"), a.industry === "nurse_staffing");
+    show($("homecareTab"), a.industry === "home_care");
+    $("p-tz").value = a.timezone || "America/Chicago";
     paintGuide();
     $("p-google").value = a.google_review_url || ""; $("p-yelp").value = a.yelp_review_url || ""; $("p-fb").value = a.facebook_review_url || ""; $("p-auto").checked = !!a.auto_review;
   }
@@ -740,6 +806,66 @@
     catch (e) { note($("biMsg"), e.message); }
   };
 
+  // ---- home care
+  let hc = null;
+  async function loadHomecare() {
+    try { hc = await api("/homecare"); staff = (await api("/staff")).staff; } catch (e) { $("hcVisits").textContent = e.message; return; }
+    const cgs = staff.filter(p => p.active), clientName = (id) => (hc.clients.find(c => c.id === id) || {}).name || "?", staffName = (id) => (staff.find(p => p.id === id) || {}).name || "";
+    const tm = (iso) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), dy = (iso) => new Date(iso).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+    $("hcVisits").innerHTML = hc.visits.map(v => `<div class="doc"><div class="top"><div><b>${esc(dy(v.starts_at))}</b> ${esc(tm(v.starts_at))}–${esc(tm(v.ends_at))} · ${esc(clientName(v.client_id))}<br>
+        <span class="hint">${v.staff_id ? esc(staffName(v.staff_id)) : "No caregiver yet"}${v.note ? " · " + esc(v.note) : ""}</span></div>
+        <span class="tag ${v.checked_out_at ? "paid" : v.checked_in_at ? "sent" : v.status === "open" ? "overdue" : ""}">${v.checked_out_at ? "Done" : v.checked_in_at ? "In progress" : v.status === "open" ? "Open" : "Scheduled"}</span></div>
+        ${v.checked_in_at ? "" : `<div class="actions"><button class="small ghost" data-match="${v.id}">${v.staff_id ? "Change caregiver" : "Find a caregiver"}</button><button class="small ghost" data-cancelshift2="${v.id}">Cancel</button></div><div id="m-${v.id}"></div>`}</div>`).join("")
+      || `<p class="hint">No visits in the next 2 weeks.</p>`;
+    document.querySelectorAll("[data-match]").forEach(b => b.onclick = async () => {
+      const box = $("m-" + b.dataset.match); box.textContent = "Finding who's free…";
+      try { const d = await api(`/visits/match?shift_id=${b.dataset.match}`);
+        box.innerHTML = d.caregivers.map(c => `<button class="small ${c.free ? "" : "ghost"}" style="margin:4px 4px 0 0" data-pick="${c.id}" ${c.free ? "" : "disabled"}>${esc(c.name)}${c.why ? " · " + esc(c.why) : ""}${c.free ? "" : " (busy)"}</button>`).join("")
+          + ` <button class="small ghost" style="margin-top:4px" data-pick="">Leave open for caregivers to claim</button>`;
+        box.querySelectorAll("[data-pick]").forEach(p => p.onclick = async () => { await api(`/shifts/${b.dataset.match}/assign`, { method: "POST", body: JSON.stringify({ staff_id: p.dataset.pick }) }).catch(e => alert(e.message)); loadHomecare(); });
+      } catch (e) { box.textContent = e.message; }
+    });
+    document.querySelectorAll("[data-cancelshift2]").forEach(b => b.onclick = async () => { if (confirm("Cancel this visit?")) { await api(`/shifts/${b.dataset.cancelshift2}/cancel`, { method: "POST" }).catch(() => {}); loadHomecare(); } });
+    const act = hc.clients.filter(c => c.active);
+    $("hcClients").innerHTML = act.map(c => `<div class="doc"><b>${esc(c.name)}</b> <span class="hint">${c.hourly_rate ? money(c.hourly_rate) + "/hr" : ""}</span>
+      <div class="hint">${esc(c.address)}${c.family_name ? " · Family: " + esc(c.family_name) : ""}</div><div class="hint">${esc((c.tasks || []).join(", "))}</div></div>`).join("") || `<p class="hint">No clients yet.</p>`;
+    const copts = opts(act);
+    $("hv-client").innerHTML = copts; $("hb-client").innerHTML = copts;
+    $("hv-staff").innerHTML = `<option value="">Leave open for caregivers to claim</option>` + opts(cgs);
+    $("hc-pref").innerHTML = `<option value="">None</option>` + opts(cgs);
+    if (!$("hc-tasks").innerHTML) $("hc-tasks").innerHTML = hc.tasks.map(t => `<label style="display:flex;gap:4px;align-items:center;font-weight:500;margin:0;border:1px solid var(--line);border-radius:99px;padding:4px 10px"><input type="checkbox" value="${esc(t)}" style="width:16px;height:16px">${esc(t)}</label>`).join("");
+    if (!$("hv-day").value) $("hv-day").value = new Date().toISOString().slice(0, 10);
+    if (!$("hb-start").value) { const d = new Date(); d.setDate(d.getDate() - 14); $("hb-start").value = d.toISOString().slice(0, 10); $("hb-end").value = new Date().toISOString().slice(0, 10); }
+    $("hcLogs").innerHTML = hc.logs.map(l => `<div class="doc"><b>${esc(clientName(l.client_id))}</b> · ${esc(staffName(l.staff_id))}<br>
+      <span class="hint">${esc(dy(l.in_at))} ${esc(tm(l.in_at))}–${l.out_at ? esc(tm(l.out_at)) : "still there"}${l.in_lat ? " · 📍 checked in on site" : ""}${l.family_notified ? " · family updated" : ""}${l.billed ? " · billed" : ""}</span>
+      ${(l.tasks_done || []).length ? `<div class="hint">✅ ${esc(l.tasks_done.join(", "))}</div>` : ""}${l.note ? `<div class="hint">“${esc(l.note)}”</div>` : ""}</div>`).join("") || `<p class="hint">No visits yet.</p>`;
+  }
+  $("addClient").onclick = async () => {
+    if (!$("hc-name").value.trim()) return note($("hcMsg"), "Add the client's name.");
+    try { await api("/care-clients", { method: "POST", body: JSON.stringify({ name: $("hc-name").value, address: $("hc-addr").value, phone: $("hc-phone").value,
+      family_name: $("hc-fname").value, family_email: $("hc-femail").value, family_phone: $("hc-fphone").value,
+      tasks: [...document.querySelectorAll("#hc-tasks input:checked")].map(i => i.value), notes: $("hc-notes").value,
+      hourly_rate: Math.round(Number($("hc-rate").value || 0) * 100), preferred_staff_id: $("hc-pref").value }) });
+      ["hc-name", "hc-addr", "hc-phone", "hc-fname", "hc-femail", "hc-fphone", "hc-notes", "hc-rate"].forEach(id => $(id).value = "");
+      document.querySelectorAll("#hc-tasks input").forEach(i => i.checked = false); note($("hcMsg"), "Saved ✓", true); loadHomecare(); }
+    catch (e) { note($("hcMsg"), e.message); }
+  };
+  $("addVisit").onclick = async () => {
+    if (!$("hv-client").value) return note($("hvMsg"), "Add a client first.");
+    const day = $("hv-day").value, a = new Date(`${day}T${$("hv-start").value}`), b = new Date(`${day}T${$("hv-end").value}`);
+    if (b <= a) b.setDate(b.getDate() + 1);
+    try { const d = await api("/visits", { method: "POST", body: JSON.stringify({ client_id: $("hv-client").value, staff_id: $("hv-staff").value, starts_at: a.toISOString(),
+      ends_at: b.toISOString(), repeat_weeks: Number($("hv-repeat").value), note: $("hv-note").value }) });
+      note($("hvMsg"), `Scheduled ${d.scheduled} ✓` + (d.left_open_because_busy ? ` (${d.left_open_because_busy} left open: the caregiver was busy)` : ""), true); loadHomecare(); }
+    catch (e) { note($("hvMsg"), e.message); }
+  };
+  $("billFamily").onclick = async () => {
+    if (!$("hb-client").value) return note($("hbMsg"), "Pick a client.");
+    try { const d = await api(`/care-clients/${$("hb-client").value}/invoice`, { method: "POST", body: JSON.stringify({ start: $("hb-start").value, end: $("hb-end").value }) });
+      note($("hbMsg"), `Draft invoice ${d.document.number} made from ${d.visits} visits (${money(d.document.total)}). Open Quotes & invoices to send it.`, true); loadDocs(); loadHomecare(); }
+    catch (e) { note($("hbMsg"), e.message); }
+  };
+
   // ---- guide
   const GUIDES = {
     general: { title: "Getting started", sub: "Six quick steps. Tap a step to go there.", steps: [
@@ -754,9 +880,17 @@
       ["Post open shifts on the board", "staffing"],
       ["Send nurses the time clock link: they claim shifts and clock in there", "staff"],
       ["At the end of the week, Bill a facility, then send the invoice", "staffing"]] },
+    home_care: { title: "Set up your home care agency", sub: "Follow these in order. Tap a step to go there.", steps: [
+      ["In My business, pick “Home care agency” and add your details", "profile"],
+      ["Add each caregiver in Staff & time clock, with job “Caregiver” and a PIN", "staff"],
+      ["Optional: make a checklist caregivers follow at each visit", "checklists"],
+      ["Add your clients, their care tasks and a family contact", "homecare"],
+      ["Schedule visits (weekly repeats are one tap), or leave them open to claim", "homecare"],
+      ["Send caregivers the time clock link: they check in and out at the client's home there", "staff"],
+      ["Families get a visit update by email after each visit; bill them every week or two", "homecare"]] },
   };
   function paintGuide() {
-    const kind = (me && me.account && me.account.industry === "nurse_staffing") ? "nurse_staffing" : "general";
+    const kind = GUIDES[me && me.account && me.account.industry] ? me.account.industry : "general";
     const g = GUIDES[kind], key = "cc_guide_done_" + kind, done = JSON.parse(localStorage.getItem(key) || "[]");
     $("guideTitle").textContent = g.title; $("guideSub").textContent = g.sub;
     $("guideSteps").innerHTML = g.steps.map(([t, tab], i) => `<li style="margin:6px 0"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:0">
@@ -770,14 +904,14 @@
     const hidden = localStorage.getItem("cc_guide_hidden_" + kind) === "1";
     show($("guide"), !hidden && done.length < g.steps.length);
   }
-  $("guideClose").onclick = () => { const kind = (me && me.account && me.account.industry === "nurse_staffing") ? "nurse_staffing" : "general"; localStorage.setItem("cc_guide_hidden_" + kind, "1"); show($("guide"), false); };
-  $("guideBtn").onclick = () => { ["general", "nurse_staffing"].forEach(k => localStorage.removeItem("cc_guide_hidden_" + k)); paintGuide(); show($("guide"), true); window.scrollTo(0, 0); };
+  $("guideClose").onclick = () => { const kind = GUIDES[me && me.account && me.account.industry] ? me.account.industry : "general"; localStorage.setItem("cc_guide_hidden_" + kind, "1"); show($("guide"), false); };
+  $("guideBtn").onclick = () => { Object.keys(GUIDES).forEach(k => localStorage.removeItem("cc_guide_hidden_" + k)); paintGuide(); show($("guide"), true); window.scrollTo(0, 0); };
 
   // ---- profile
   $("saveProf").onclick = async () => {
     try { await api("/profile", { method: "POST", body: JSON.stringify({ business_name: $("p-name").value, phone: $("p-phone").value, address: $("p-addr").value,
       logo_url: $("p-logo").value, payment_note: $("p-pay").value }) });
-      await api("/industry", { method: "POST", body: JSON.stringify({ industry: $("p-ind").value }) });
+      await api("/industry", { method: "POST", body: JSON.stringify({ industry: $("p-ind").value, timezone: $("p-tz").value }) });
       await api("/review-links", { method: "POST", body: JSON.stringify({ google_review_url: $("p-google").value.trim(), yelp_review_url: $("p-yelp").value.trim(),
         facebook_review_url: $("p-fb").value.trim(), auto_review: $("p-auto").checked }) });
       note($("profMsg"), "Saved ✓", true); loadMe(); } catch (e) { note($("profMsg"), e.message); }
@@ -786,8 +920,9 @@
   // ---- tabs
   document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
     document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-    for (const t of ["docs", "customers", "staff", "staffing", "reviews", "checklists", "posts", "receipts", "profile", "more"]) show($("tab-" + t), t === b.dataset.tab);
+    for (const t of ["docs", "customers", "staff", "staffing", "homecare", "reviews", "checklists", "posts", "receipts", "profile", "more"]) show($("tab-" + t), t === b.dataset.tab);
     if (b.dataset.tab === "staffing") loadStaffing();
+    if (b.dataset.tab === "homecare") loadHomecare();
     if (b.dataset.tab === "reviews") loadReviews();
     if (b.dataset.tab === "checklists") loadChecklists();
     if (b.dataset.tab === "posts") loadPosts();
