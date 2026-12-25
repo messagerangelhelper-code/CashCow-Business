@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CashCow Business · quotes, invoices and more</title>
+<meta name="description" content="Quotes, invoices, customers and more for small businesses. Part of CashCow All Access Business.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐮</text></svg>">
+<style>
+  :root { --p:#3C3489; --gold:#E8B730; --ink:#0f172a; --mute:#64748b; --line:#e2e8f0; --bg:#f8fafc; --green:#16a34a; --red:#dc2626; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:linear-gradient(135deg,#2a2470,var(--p)); color:#fff; padding:16px; }
+  header .row { max-width:820px; margin:auto; display:flex; align-items:center; justify-content:space-between; }
+  .brand { font-weight:800; font-size:21px; } .brand span { display:block; font-weight:500; font-size:13px; opacity:.85; }
+  main { max-width:820px; margin:auto; padding:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; }
+  h2 { font-size:18px; margin:0 0 10px; } h3 { font-size:14px; color:var(--mute); text-transform:uppercase; letter-spacing:.5px; margin:16px 0 6px; }
+  label { display:block; font-weight:600; font-size:14px; margin:10px 0 4px; }
+  .hint { color:var(--mute); font-size:13px; font-weight:400; }
+  input, textarea, select { width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; font:inherit; background:#fff; }
+  textarea { min-height:70px; }
+  button { font:inherit; font-weight:700; border:0; border-radius:10px; padding:11px 16px; cursor:pointer; background:var(--p); color:#fff; }
+  button.ghost { background:#fff; color:var(--p); border:1px solid var(--p); }
+  button.gold { background:var(--gold); color:#1f1a00; }
+  button.small { padding:7px 12px; font-size:14px; }
+  button:disabled { opacity:.6; }
+  .tabs { display:flex; gap:6px; margin-bottom:14px; overflow-x:auto; }
+  .tabs button { background:#fff; color:var(--ink); border:1px solid var(--line); white-space:nowrap; }
+  .tabs button.on { background:var(--ink); color:#fff; }
+  .msg { padding:10px 12px; border-radius:10px; margin:10px 0; font-size:14px; display:none; }
+  .msg.ok { display:block; background:#dcfce7; color:#14532d; } .msg.err { display:block; background:#fee2e2; color:#7f1d1d; }
+  .banner { border-left:4px solid var(--gold); }
+  .doc { border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; background:#fff; }
+  .doc .top { display:flex; justify-content:space-between; gap:8px; }
+  .tag { display:inline-block; font-size:12px; font-weight:700; padding:2px 8px; border-radius:99px; background:#e2e8f0; margin-right:4px; }
+  .tag.paid { background:#dcfce7; color:#14532d; } .tag.sent { background:#dbeafe; color:#1e3a8a; } .tag.accepted { background:#fef3c7; color:#78350f; }
+  .tag.overdue { background:#fee2e2; color:#7f1d1d; } .tag.void { text-decoration:line-through; }
+  .actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .item { display:grid; grid-template-columns:1fr 70px 100px 32px; gap:6px; margin-bottom:6px; align-items:center; }
+  .item button { padding:6px; background:#fff; color:var(--red); border:1px solid var(--line); }
+  .total { text-align:right; font-weight:700; font-size:18px; margin-top:8px; }
+  .seg { display:flex; gap:6px; } .seg button { flex:1; background:#fff; color:var(--ink); border:1px solid var(--line); } .seg button.on { background:var(--p); color:#fff; }
+  .soon { opacity:.55; }
+  .hidden { display:none !important; }
+  a { color:var(--p); }
+</style>
+</head>
+<body>
+<header><div class="row">
+  <div class="brand">🐮 CashCow Business<span>Quotes, invoices and more</span></div>
+  <button id="signout" class="ghost small hidden" style="background:transparent;color:#fff;border-color:#fff">Sign out</button>
+</div></header>
+<main>
+  <section id="auth" class="hidden">
+    <div class="card">
+      <h2>Run your business from your phone</h2>
+      <p>Send quotes, get paid by card, keep every customer in one list. Uses your CashCow account (the same one as AnswerPro and All Access).</p>
+      <label for="email">Email</label><input id="email" type="email" autocomplete="email">
+      <label for="password">Password</label><input id="password" type="password" autocomplete="current-password">
+      <div id="authMsg" class="msg"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button id="signin">Sign in</button><button id="signup" class="ghost">Create account</button>
+        <button id="forgot" class="ghost small" style="border:0">Forgot password?</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="app" class="hidden">
+    <div id="planLine" class="hint" style="margin:-4px 0 10px;font-weight:600"></div>
+    <div id="connectBanner" class="card banner hidden">
+      <h2>💳 Get paid by card</h2>
+      <p>Connect your own Stripe account (a few minutes) so customers can pay your invoices by card. The money goes straight to your bank.</p>
+      <button id="connect" class="gold">Connect payouts</button>
+    </div>
+    <div class="tabs">
+      <button data-tab="docs" class="on">🧾 Quotes & invoices</button>
+      <button data-tab="customers">👥 Customers</button>
+      <button data-tab="profile">⚙️ My business</button>
+      <button data-tab="more">✨ More tools</button>
+    </div>
+
+    <div id="tab-docs">
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <button id="newQuote" style="flex:1">+ New quote</button><button id="newInvoice" class="ghost" style="flex:1">+ New invoice</button>
+      </div>
+      <div id="editor" class="card hidden">
+        <h2 id="edTitle">New quote</h2>
+        <label for="c-name">Customer name</label><input id="c-name" list="custList" maxlength="120">
+        <datalist id="custList"></datalist>
+        <label for="c-email">Customer email <span class="hint">to send it</span></label><input id="c-email" type="email" maxlength="120">
+        <label for="c-phone">Customer phone</label><input id="c-phone" type="tel" maxlength="30">
+        <label for="c-addr">Job address <span class="hint">optional</span></label><input id="c-addr" maxlength="300">
+        <h3>Items</h3>
+        <div class="item hint"><span>Description</span><span>Qty</span><span>Price $</span><span></span></div>
+        <div id="items"></div>
+        <button id="addItem" class="ghost small">+ Add item</button>
+        <label for="tax">Sales tax %</label><input id="tax" type="number" min="0" max="30" step="0.01" value="0">
+        <div id="dueWrap"><label for="due">Due in</label>
+          <select id="due"><option value="0">On receipt</option><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select></div>
+        <label for="notes">Notes <span class="hint">terms, warranty, thank-you</span></label><textarea id="notes" maxlength="2000"></textarea>
+        <div class="total" id="edTotal">$0.00</div>
+        <div id="edMsg" class="msg"></div>
+        <div class="actions"><button id="saveDoc">Save</button><button id="cancelDoc" class="ghost">Cancel</button></div>
+      </div>
+      <div class="seg" style="margin-bottom:10px"><button data-f="all" class="on">All</button><button data-f="quote">Quotes</button><button data-f="invoice">Invoices</button><button data-f="unpaid">Unpaid</button></div>
+      <div id="docs"></div>
+    </div>
+
+    <div id="tab-customers" class="hidden">
+      <div class="card">
+        <h2>Add a customer</h2>
+        <label for="nc-name">Name</label><input id="nc-name" maxlength="120">
+        <label for="nc-email">Email</label><input id="nc-email" type="email" maxlength="120">
+        <label for="nc-phone">Phone</label><input id="nc-phone" type="tel" maxlength="30">
+        <div id="custMsg" class="msg"></div>
+        <div class="actions"><button id="addCust">Add</button><button id="importAP" class="ghost">Bring in my AnswerPro leads</button></div>
+      </div>
+      <div id="customers"></div>
+    </div>
+
+    <div id="tab-profile" class="hidden">
+      <div class="card">
+        <h2>Shown on your quotes and invoices</h2>
+        <label for="p-name">Business name</label><input id="p-name" maxlength="120">
+        <label for="p-phone">Phone</label><input id="p-phone" type="tel" maxlength="30">
+        <label for="p-addr">Address</label><input id="p-addr" maxlength="300">
+        <label for="p-logo">Logo link <span class="hint">optional, starts with https://</span></label><input id="p-logo" maxlength="500">
+        <label for="p-pay">Other ways to pay <span class="hint">Zelle, Cash App, check</span></label><input id="p-pay" maxlength="500" placeholder="Zelle: 214-555-0100 · Cash App: $JohnsonPlumbing">
+        <div id="profMsg" class="msg"></div>
+        <button id="saveProf" style="margin-top:10px;width:100%">Save</button>
+      </div>
+      <div class="card"><h2>💳 Card payouts</h2><p id="payoutStatus"></p><button id="payoutBtn" class="ghost small">Open my payouts</button></div>
+    </div>
+
+    <div id="tab-more" class="hidden">
+      <div class="card"><p>More tools are coming to this app, all sharing your customer list:</p></div>
+      <div class="card soon"><h2>⭐ Review booster</h2><p>Ask every customer for a review after the job; unhappy ones come to you privately.</p><span class="tag">Coming soon</span></div>
+      <div class="card soon"><h2>🗓️ Staff scheduler and time clock</h2><p>Shifts, swaps and clock in/out from a phone.</p><span class="tag">Coming soon</span></div>
+      <div class="card soon"><h2>✅ Daily checklists</h2><p>Opening, closing and inspection checklists with photo proof.</p><span class="tag">Coming soon</span></div>
+      <div class="card soon"><h2>📣 Social post maker</h2><p>A week of posts for your business in one tap.</p><span class="tag">Coming soon</span></div>
+      <div class="card soon"><h2>🧾 Receipt scanner</h2><p>Snap receipts; they're sorted and totaled for taxes.</p><span class="tag">Coming soon</span></div>
+      <div class="card soon"><h2>✍️ Contracts and e-sign</h2><p>Simple agreements your customer signs on their phone.</p><span class="tag">Coming soon</span></div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+  const API = "https://cashcow-reviews-api.onrender.com/api/biz";
+  const sb = createClient("https://wbugdujmydwmzemccbiy.supabase.co", "sb_publishable_4RYit1aVs5Egh3gJsx2bJA_m6Kje0ES");
+  const $ = (id) => document.getElementById(id);
+  let session = null, me = null, docs = [], customers = [], editingKind = "quote", filter = "all";
+
+  const show = (el, on) => el.classList.toggle("hidden", !on);
+  const note = (el, t, ok) => { el.textContent = t; el.className = "msg " + (ok ? "ok" : "err"); };
+  const esc = (s) => { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML; };
+  const money = (c) => "$" + (Number(c || 0) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  async function api(path, opts = {}) {
+    const r = await fetch(API + path, { ...opts, headers: { "Content-Type": "application/json", Authorization: "Bearer " + (session?.access_token || "") } });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.detail || "Something went wrong. Try again.");
+    return d;
+  }
+
+  // ---- sign in
+  sb.auth.onAuthStateChange((event, s) => { session = s; if (event === "PASSWORD_RECOVERY") recover(); else render(); });
+  async function recover() { const pw = prompt("Type your new password (8+ characters):"); if (pw && pw.length >= 8) { const { error } = await sb.auth.updateUser({ password: pw }); alert(error ? error.message : "Password changed."); } render(); }
+  $("signin").onclick = async () => { const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value }); if (error) note($("authMsg"), error.message); };
+  $("signup").onclick = async () => {
+    const email = $("email").value.trim(), password = $("password").value;
+    if (!email || password.length < 8) return note($("authMsg"), "Enter your email and a password of 8 or more characters.");
+    const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin } });
+    if (error) return note($("authMsg"), error.message);
+    if (data.user && data.user.identities && data.user.identities.length === 0) return note($("authMsg"), "You already have a CashCow account with this email. Tap Sign in, or Forgot password.");
+    if (!data.session) note($("authMsg"), "Check your email and tap the link to finish creating your account.", true);
+  };
+  $("forgot").onclick = async () => { const email = $("email").value.trim(); if (!email) return note($("authMsg"), "Type your email first."); await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin }); note($("authMsg"), "If that email has an account, a reset link is on its way.", true); };
+  $("signout").onclick = () => sb.auth.signOut();
+
+  async function render() {
+    show($("auth"), !session); show($("app"), !!session); show($("signout"), !!session);
+    if (!session) return;
+    await loadMe(); loadDocs(); loadCustomers();
+  }
+  async function loadMe() {
+    try { me = await api("/me"); } catch (e) { $("planLine").textContent = e.message; return; }
+    const a = me.account || {};
+    $("planLine").innerHTML = me.plan.business ? "✓ All Access Business"
+      : `Free trial · ${me.trial_left} free quotes or invoices left · <a href="https://cashcowai.online/cart.html?plan=biz_pro" target="_blank" rel="noopener">Get All Access Business</a>`;
+    show($("connectBanner"), !a.charges_enabled);
+    $("connect").textContent = me.connected ? "Finish connecting payouts" : "Connect payouts";
+    $("payoutStatus").textContent = a.charges_enabled ? "✓ Connected. Customers can pay your invoices by card." : "Not connected yet.";
+    $("p-name").value = a.business_name || ""; $("p-phone").value = a.phone || ""; $("p-addr").value = a.address || "";
+    $("p-logo").value = a.logo_url || ""; $("p-pay").value = a.payment_note || "";
+  }
+  $("connect").onclick = async () => { $("connect").disabled = true; try { location.href = (await api("/connect", { method: "POST" })).url; } catch (e) { alert(e.message); $("connect").disabled = false; } };
+  $("payoutBtn").onclick = async () => { try { location.href = (await api("/stripe-dashboard", { method: "POST" })).url; } catch (e) { alert(e.message); } };
+
+  // ---- quotes and invoices
+  function itemRow(it = { desc: "", qty: 1, price: "" }) {
+    const row = document.createElement("div"); row.className = "item";
+    row.innerHTML = `<input class="i-desc" maxlength="300" placeholder="Service or part"><input class="i-qty" type="number" min="0" step="any"><input class="i-price" type="number" min="0" step="0.01" placeholder="0.00"><button title="Remove">✕</button>`;
+    row.querySelector(".i-desc").value = it.desc; row.querySelector(".i-qty").value = it.qty;
+    row.querySelector(".i-price").value = it.price === "" ? "" : (it.price / 100).toFixed(2);
+    row.querySelector("button").onclick = () => { row.remove(); calc(); };
+    row.querySelectorAll("input").forEach(i => i.oninput = calc);
+    $("items").appendChild(row);
+  }
+  function readItems() {
+    return [...document.querySelectorAll("#items .item")].map(r => ({ desc: r.querySelector(".i-desc").value.trim(),
+      qty: Number(r.querySelector(".i-qty").value || 0), price: Math.round(Number(r.querySelector(".i-price").value || 0) * 100) })).filter(i => i.desc);
+  }
+  function calc() {
+    const sub = readItems().reduce((s, i) => s + Math.round(i.qty * i.price), 0);
+    const tax = Math.round(sub * Number($("tax").value || 0) / 100);
+    $("edTotal").textContent = "Total " + money(sub + tax) + (tax ? ` (tax ${money(tax)})` : "");
+  }
+  $("tax").oninput = calc;
+  function openEditor(kind) {
+    editingKind = kind; $("edTitle").textContent = kind === "quote" ? "New quote" : "New invoice";
+    show($("dueWrap"), kind === "invoice");
+    ["c-name", "c-email", "c-phone", "c-addr", "notes"].forEach(id => $(id).value = ""); $("tax").value = 0;
+    $("items").innerHTML = ""; itemRow(); calc(); $("edMsg").className = "msg"; show($("editor"), true); $("c-name").focus();
+  }
+  $("newQuote").onclick = () => openEditor("quote");
+  $("newInvoice").onclick = () => openEditor("invoice");
+  $("addItem").onclick = () => itemRow();
+  $("cancelDoc").onclick = () => show($("editor"), false);
+  $("c-name").onchange = () => { const c = customers.find(x => x.name === $("c-name").value); if (c) { $("c-email").value = c.email || ""; $("c-phone").value = c.phone || ""; $("c-addr").value = c.address || ""; } };
+  $("saveDoc").onclick = async () => {
+    const items = readItems();
+    if (!$("c-name").value.trim()) return note($("edMsg"), "Add the customer's name.");
+    if (!items.length) return note($("edMsg"), "Add at least one item.");
+    $("saveDoc").disabled = true;
+    try {
+      await api("/documents", { method: "POST", body: JSON.stringify({ kind: editingKind, customer_name: $("c-name").value, customer_email: $("c-email").value,
+        customer_phone: $("c-phone").value, customer_address: $("c-addr").value, items, tax_rate: Number($("tax").value || 0),
+        notes: $("notes").value, due_days: Number($("due").value) }) });
+      show($("editor"), false); loadDocs(); loadCustomers(); loadMe();
+    } catch (e) { note($("edMsg"), e.message); }
+    $("saveDoc").disabled = false;
+  };
+  document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { filter = b.dataset.f; document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b)); paintDocs(); });
+  async function loadDocs() { try { docs = (await api("/documents")).documents; } catch (e) { $("docs").innerHTML = `<p>${esc(e.message)}</p>`; return; } paintDocs(); }
+  function paintDocs() {
+    const today = new Date().toISOString().slice(0, 10);
+    const list = docs.filter(d => filter === "all" || d.kind === filter || (filter === "unpaid" && d.kind === "invoice" && d.status === "sent"));
+    if (!list.length) { $("docs").innerHTML = `<div class="card"><p>Nothing here yet. Tap <b>New quote</b> to start.</p></div>`; return; }
+    $("docs").innerHTML = list.map(d => {
+      const overdue = d.kind === "invoice" && d.status === "sent" && d.due_date && d.due_date < today;
+      const st = overdue ? "overdue" : d.status;
+      return `<div class="doc"><div class="top"><div>
+          <b>${esc(d.number)}</b> · ${esc(d.customer_name)}<br>
+          <span class="tag ${st}">${{ draft: "Draft", sent: d.kind === "quote" ? "Sent" : "Unpaid", accepted: "Accepted", paid: "Paid", void: "Void", overdue: "Overdue" }[st]}</span>
+          <span class="hint">${d.kind === "invoice" && d.due_date ? "Due " + esc(d.due_date) : new Date(d.created_at).toLocaleDateString()}</span></div>
+          <div style="font-weight:800">${money(d.total)}</div></div>
+        <div class="actions">
+          ${["draft", "sent"].includes(d.status) ? `<button class="small" data-send="${d.id}">${d.status === "draft" ? "Send" : "Resend"}</button>` : ""}
+          <button class="small ghost" data-link="${d.public_token}">Copy link</button>
+          ${d.kind === "quote" && d.status !== "void" ? `<button class="small ghost" data-inv="${d.id}">Make invoice</button>` : ""}
+          ${d.kind === "invoice" && d.status !== "paid" && d.status !== "void" ? `<button class="small ghost" data-paid="${d.id}">Mark paid</button>` : ""}
+          ${!["paid", "void"].includes(d.status) ? `<button class="small ghost" data-void="${d.id}">Void</button>` : ""}
+        </div></div>`;
+    }).join("");
+    const act = async (b, fn) => { b.disabled = true; try { await fn(); } catch (e) { alert(e.message); } loadDocs(); };
+    document.querySelectorAll("[data-send]").forEach(b => b.onclick = () => act(b, () => api(`/documents/${b.dataset.send}/send`, { method: "POST" })));
+    document.querySelectorAll("[data-inv]").forEach(b => b.onclick = () => act(b, () => api(`/documents/${b.dataset.inv}/invoice`, { method: "POST" })));
+    document.querySelectorAll("[data-paid]").forEach(b => b.onclick = () => { const how = prompt("How did they pay? (cash, check, Zelle…)", "cash"); if (how) act(b, () => api(`/documents/${b.dataset.paid}/status`, { method: "POST", body: JSON.stringify({ status: "paid", how }) })); });
+    document.querySelectorAll("[data-void]").forEach(b => b.onclick = () => { if (confirm("Void this? It can't be paid or accepted after.")) act(b, () => api(`/documents/${b.dataset.void}/status`, { method: "POST", body: JSON.stringify({ status: "void" }) })); });
+    document.querySelectorAll("[data-link]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(`${location.origin}/doc.html?t=${b.dataset.link}`); b.textContent = "Copied ✓"; } catch {} });
+  }
+
+  // ---- customers
+  async function loadCustomers() {
+    try { customers = (await api("/customers")).customers; } catch { return; }
+    $("custList").innerHTML = customers.map(c => `<option value="${esc(c.name)}">`).join("");
+    $("customers").innerHTML = customers.length ? customers.map(c => `<div class="doc"><b>${esc(c.name)}</b><br>
+      ${c.phone ? `<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : ""} ${c.email ? `· <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ""}
+      <div class="hint">${esc({ answerpro: "From AnswerPro", invoice: "From a quote or invoice", owner: "Added by you" }[c.source] || "")}</div></div>`).join("")
+      : `<div class="card"><p>No customers yet.</p></div>`;
+  }
+  $("addCust").onclick = async () => {
+    if (!$("nc-name").value.trim()) return note($("custMsg"), "Add a name.");
+    try { await api("/customers", { method: "POST", body: JSON.stringify({ name: $("nc-name").value, email: $("nc-email").value, phone: $("nc-phone").value }) });
+      ["nc-name", "nc-email", "nc-phone"].forEach(id => $(id).value = ""); note($("custMsg"), "Added ✓", true); loadCustomers(); } catch (e) { note($("custMsg"), e.message); }
+  };
+  $("importAP").onclick = async () => { try { const d = await api("/customers/import-answerpro", { method: "POST" }); note($("custMsg"), `Added ${d.added} from AnswerPro ✓`, true); loadCustomers(); } catch (e) { note($("custMsg"), e.message); } };
+
+  // ---- profile
+  $("saveProf").onclick = async () => {
+    try { await api("/profile", { method: "POST", body: JSON.stringify({ business_name: $("p-name").value, phone: $("p-phone").value, address: $("p-addr").value,
+      logo_url: $("p-logo").value, payment_note: $("p-pay").value }) }); note($("profMsg"), "Saved ✓", true); loadMe(); } catch (e) { note($("profMsg"), e.message); }
+  };
+
+  // ---- tabs
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+    document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+    for (const t of ["docs", "customers", "profile", "more"]) show($("tab-" + t), t === b.dataset.tab);
+  });
+  if (new URLSearchParams(location.search).get("connect")) history.replaceState(null, "", location.pathname);
+</script>
+</body>
+</html>

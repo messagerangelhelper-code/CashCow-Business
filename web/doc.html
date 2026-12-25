@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Quote or invoice</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:#0f172a; background:#f1f5f9; }
+  main { max-width:640px; margin:auto; padding:16px; }
+  .paper { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:20px; }
+  .head { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
+  .head img { max-height:56px; max-width:160px; }
+  h1 { font-size:22px; margin:0; } .mute { color:#64748b; font-size:14px; }
+  table { width:100%; border-collapse:collapse; margin:16px 0; font-size:15px; }
+  th, td { text-align:left; padding:8px 4px; border-bottom:1px solid #e2e8f0; } th:last-child, td:last-child { text-align:right; }
+  .sum { text-align:right; } .sum div { padding:2px 0; } .sum .big { font-size:20px; font-weight:800; }
+  .badge { display:inline-block; padding:4px 10px; border-radius:99px; font-weight:700; font-size:13px; }
+  .paid { background:#dcfce7; color:#14532d; } .accepted { background:#fef3c7; color:#78350f; } .void { background:#e2e8f0; }
+  button { width:100%; margin-top:16px; border:0; border-radius:10px; padding:14px; font:inherit; font-weight:800; cursor:pointer; background:#3C3489; color:#fff; }
+  button:disabled { opacity:.6; }
+  .note { white-space:pre-wrap; background:#f8fafc; border-radius:10px; padding:10px; font-size:14px; margin-top:12px; }
+  .msg { color:#7f1d1d; font-size:14px; margin-top:8px; }
+  footer { text-align:center; font-size:12px; color:#94a3b8; padding:12px; } footer a { color:#94a3b8; }
+</style>
+</head>
+<body>
+<main><div class="paper" id="paper"><p>Loading…</p></div></main>
+<footer>Sent with <a href="/" target="_blank" rel="noopener">CashCow Business</a></footer>
+<script>
+  const API = "https://cashcow-reviews-api.onrender.com/api/biz/public";
+  const q = new URLSearchParams(location.search), token = q.get("t") || "", session = q.get("session") || "";
+  const esc = (s) => { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML; };
+  const money = (c) => "$" + (Number(c || 0) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const safeUrl = (u) => /^https:\/\//.test(u || "") ? u : "";
+
+  async function load() {
+    const r = await fetch(`${API}/${encodeURIComponent(token)}` + (session ? `?session=${encodeURIComponent(session)}` : ""));
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { document.getElementById("paper").innerHTML = `<p>${esc(d.detail || "This link isn't valid.")}</p>`; return; }
+    if (session) history.replaceState(null, "", `?t=${encodeURIComponent(token)}`);
+    const b = d.business || {}, kind = d.kind === "quote" ? "Quote" : "Invoice";
+    document.title = `${kind} ${d.number} from ${b.business_name || "your provider"}`;
+    const badge = d.status === "paid" ? `<span class="badge paid">Paid ✓</span>` : d.status === "accepted" ? `<span class="badge accepted">Accepted ✓</span>`
+      : d.status === "void" ? `<span class="badge void">Void</span>` : "";
+    let html = `<div class="head"><div>${safeUrl(b.logo_url) ? `<img src="${esc(safeUrl(b.logo_url))}" alt="">` : ""}
+        <h1>${esc(b.business_name || "")}</h1><div class="mute">${esc(b.phone || "")}${b.phone && b.email ? " · " : ""}${esc(b.email || "")}<br>${esc(b.address || "")}</div></div>
+        <div style="text-align:right"><b>${kind} ${esc(d.number)}</b><div class="mute">${new Date(d.created_at).toLocaleDateString()}${d.due_date ? "<br>Due " + esc(d.due_date) : ""}</div>${badge}</div></div>
+      <p class="mute" style="margin-top:14px">For: <b style="color:#0f172a">${esc(d.customer_name)}</b>${d.customer_address ? "<br>" + esc(d.customer_address) : ""}</p>
+      <table><tr><th>Item</th><th>Qty</th><th>Amount</th></tr>
+      ${(d.items || []).map(i => `<tr><td>${esc(i.desc)}</td><td>${esc(i.qty)}</td><td>${money(Math.round(i.qty * i.price))}</td></tr>`).join("")}</table>
+      <div class="sum"><div>Subtotal ${money(d.subtotal)}</div>${d.tax ? `<div>Tax (${esc(d.tax_rate)}%) ${money(d.tax)}</div>` : ""}<div class="big">Total ${money(d.total)}</div></div>
+      ${d.notes ? `<div class="note">${esc(d.notes)}</div>` : ""}`;
+    if (d.kind === "quote" && !["accepted", "void"].includes(d.status)) html += `<button id="accept">Accept this quote</button>`;
+    if (d.can_pay) html += `<button id="pay">Pay ${money(d.total)} by card</button>`;
+    if (d.kind === "invoice" && d.status !== "paid" && d.status !== "void" && b.payment_note) html += `<div class="note"><b>Other ways to pay:</b> ${esc(b.payment_note)}</div>`;
+    html += `<div class="msg" id="msg"></div>`;
+    document.getElementById("paper").innerHTML = html;
+    const acc = document.getElementById("accept"), pay = document.getElementById("pay"), msg = document.getElementById("msg");
+    if (acc) acc.onclick = async () => {
+      if (!confirm("Accept this quote? The business will be told right away.")) return;
+      acc.disabled = true;
+      const r = await fetch(`${API}/${encodeURIComponent(token)}/accept`, { method: "POST" }); const x = await r.json().catch(() => ({}));
+      if (r.ok) load(); else { msg.textContent = x.detail || "Couldn't accept. Try again."; acc.disabled = false; }
+    };
+    if (pay) pay.onclick = async () => {
+      pay.disabled = true;
+      const r = await fetch(`${API}/${encodeURIComponent(token)}/pay`, { method: "POST" }); const x = await r.json().catch(() => ({}));
+      if (r.ok && x.url) location.href = x.url; else { msg.textContent = x.detail || "Couldn't start the payment. Try again."; pay.disabled = false; }
+    };
+  }
+  load();
+</script>
+</body>
+</html>
