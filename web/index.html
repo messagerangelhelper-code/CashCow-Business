@@ -77,8 +77,12 @@
       <button data-tab="docs" class="on">🧾 Quotes & invoices</button>
       <button data-tab="customers">👥 Customers</button>
       <button data-tab="staff">🗓️ Staff & time clock</button>
+      <button data-tab="reviews">⭐ Reviews</button>
+      <button data-tab="checklists">✅ Checklists</button>
+      <button data-tab="posts">📣 Posts</button>
+      <button data-tab="receipts">🧾 Receipts</button>
       <button data-tab="profile">⚙️ My business</button>
-      <button data-tab="more">✨ More tools</button>
+      <button data-tab="more">✨ More</button>
     </div>
 
     <div id="tab-docs">
@@ -159,6 +163,66 @@
       </div>
     </div>
 
+    <div id="tab-reviews" class="hidden">
+      <div class="card" id="revStats"></div>
+      <div class="card">
+        <h2>Ask for a review</h2>
+        <p class="hint">Happy customers (4–5 stars) are sent to your Google, Yelp or Facebook page. Unhappy ones tell you privately instead.</p>
+        <label for="r-name">Customer name</label><input id="r-name" list="custList" maxlength="120">
+        <label for="r-email">Customer email</label><input id="r-email" type="email" maxlength="120">
+        <div id="revMsg" class="msg"></div>
+        <button id="askReview" style="margin-top:10px;width:100%">Send review request</button>
+        <p class="hint">Set your review links and automatic requests in <b>My business</b>.</p>
+      </div>
+      <div id="revList"></div>
+    </div>
+
+    <div id="tab-checklists" class="hidden">
+      <div class="card"><p class="hint">Staff tick these off from the time clock page with their PIN, with a photo where you ask for one.</p></div>
+      <div id="clList"></div>
+      <div class="card">
+        <h2>New checklist</h2>
+        <label for="cl-name">Name</label><input id="cl-name" maxlength="80" placeholder="Opening checklist">
+        <label for="cl-items">Items, one per line <span class="hint">end a line with * to require a photo</span></label>
+        <textarea id="cl-items" rows="6" placeholder="Unlock doors&#10;Turn on lights and signs&#10;Clean front counter *&#10;Count register"></textarea>
+        <div id="clMsg" class="msg"></div>
+        <button id="addCl" style="margin-top:10px;width:100%">Save checklist</button>
+      </div>
+    </div>
+
+    <div id="tab-posts" class="hidden">
+      <div class="card">
+        <h2>📣 A week of posts in one tap</h2>
+        <label for="po-topic">What's going on this week?</label>
+        <textarea id="po-topic" maxlength="600" placeholder="Holiday hours, 10% off water heater installs through Dec 31, we're hiring a technician"></textarea>
+        <label>Where you post</label>
+        <div id="po-plat" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+        <label for="po-tone">Tone</label>
+        <select id="po-tone"><option>friendly</option><option>professional</option><option>fun</option><option>warm and faith-filled</option></select>
+        <div id="poMsg" class="msg"></div>
+        <button id="makePosts" style="margin-top:10px;width:100%">Write my posts</button>
+      </div>
+      <div id="postList"></div>
+    </div>
+
+    <div id="tab-receipts" class="hidden">
+      <div class="card">
+        <h2>🧾 Snap a receipt</h2>
+        <p class="hint">Take a photo; the store, date, total and tax are read for you and sorted by category.</p>
+        <label class="ghost" style="display:block;text-align:center;border:1px solid var(--p);color:var(--p);padding:12px;border-radius:10px;cursor:pointer">📷 Take or choose a photo
+          <input id="rc-photo" type="file" accept="image/*" capture="environment" style="display:none"></label>
+        <div id="rcMsg" class="msg"></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <button class="ghost small" id="rcPrev">‹</button><b id="rcMonth"></b><button class="ghost small" id="rcNext">›</button>
+        </div>
+        <div id="rcTotals"></div>
+        <button class="ghost small" id="rcCsv" style="margin-top:8px">Download for taxes (CSV)</button>
+      </div>
+      <div id="rcList"></div>
+    </div>
+
     <div id="tab-profile" class="hidden">
       <div class="card">
         <h2>Shown on your quotes and invoices</h2>
@@ -166,6 +230,10 @@
         <label for="p-phone">Phone</label><input id="p-phone" type="tel" maxlength="30">
         <label for="p-addr">Address</label><input id="p-addr" maxlength="300">
         <label for="p-logo">Logo link <span class="hint">optional, starts with https://</span></label><input id="p-logo" maxlength="500">
+        <label for="p-google">Google review link <span class="hint">from your Google Business Profile, "Ask for reviews"</span></label><input id="p-google" maxlength="500" placeholder="https://g.page/r/...">
+        <label for="p-yelp">Yelp page (optional)</label><input id="p-yelp" maxlength="500">
+        <label for="p-fb">Facebook reviews page (optional)</label><input id="p-fb" maxlength="500">
+        <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:10px"><input id="p-auto" type="checkbox" style="width:20px;height:20px"> Ask for a review automatically when an invoice is paid</label>
         <label for="p-pay">Other ways to pay <span class="hint">Zelle, Cash App, check</span></label><input id="p-pay" maxlength="500" placeholder="Zelle: 214-555-0100 · Cash App: $JohnsonPlumbing">
         <div id="profMsg" class="msg"></div>
         <button id="saveProf" style="margin-top:10px;width:100%">Save</button>
@@ -174,12 +242,10 @@
     </div>
 
     <div id="tab-more" class="hidden">
-      <div class="card"><p>More tools are coming to this app, all sharing your customer list:</p></div>
-      <div class="card soon"><h2>⭐ Review booster</h2><p>Ask every customer for a review after the job; unhappy ones come to you privately.</p><span class="tag">Coming soon</span></div>
-      <div class="card soon"><h2>✅ Daily checklists</h2><p>Opening, closing and inspection checklists with photo proof.</p><span class="tag">Coming soon</span></div>
-      <div class="card soon"><h2>📣 Social post maker</h2><p>A week of posts for your business in one tap.</p><span class="tag">Coming soon</span></div>
-      <div class="card soon"><h2>🧾 Receipt scanner</h2><p>Snap receipts; they're sorted and totaled for taxes.</p><span class="tag">Coming soon</span></div>
-      <div class="card soon"><h2>✍️ Contracts and e-sign</h2><p>Simple agreements your customer signs on their phone.</p><span class="tag">Coming soon</span></div>
+      <div class="card"><p>More CashCow tools for your business:</p></div>
+      <div class="card"><h2>📞 AnswerPro</h2><p>AI receptionist for your calls and website chat, with booking.</p><a href="https://answerpro.onrender.com" target="_blank" rel="noopener"><button class="small">Open AnswerPro</button></a></div>
+      <div class="card"><h2>✍️ Contracts and e-sign</h2><p>Service agreements, payment plans, contractor agreements and more, signed on your customer's phone.</p>
+        <a href="https://my-letter-helper.onrender.com" target="_blank" rel="noopener"><button class="small">Open My Letter Helper</button></a></div>
     </div>
   </section>
 </main>
@@ -232,6 +298,7 @@
     $("payoutStatus").textContent = a.charges_enabled ? "✓ Connected. Customers can pay your invoices by card." : "Not connected yet.";
     $("p-name").value = a.business_name || ""; $("p-phone").value = a.phone || ""; $("p-addr").value = a.address || "";
     $("p-logo").value = a.logo_url || ""; $("p-pay").value = a.payment_note || "";
+    $("p-google").value = a.google_review_url || ""; $("p-yelp").value = a.yelp_review_url || ""; $("p-fb").value = a.facebook_review_url || ""; $("p-auto").checked = !!a.auto_review;
   }
   $("connect").onclick = async () => { $("connect").disabled = true; try { location.href = (await api("/connect", { method: "POST" })).url; } catch (e) { alert(e.message); $("connect").disabled = false; } };
   $("payoutBtn").onclick = async () => { try { location.href = (await api("/stripe-dashboard", { method: "POST" })).url; } catch (e) { alert(e.message); } };
@@ -316,8 +383,14 @@
     $("custList").innerHTML = customers.map(c => `<option value="${esc(c.name)}">`).join("");
     $("customers").innerHTML = customers.length ? customers.map(c => `<div class="doc"><b>${esc(c.name)}</b><br>
       ${c.phone ? `<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : ""} ${c.email ? `· <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ""}
-      <div class="hint">${esc({ answerpro: "From AnswerPro", invoice: "From a quote or invoice", owner: "Added by you" }[c.source] || "")}</div></div>`).join("")
+      <div class="hint">${esc({ answerpro: "From AnswerPro", invoice: "From a quote or invoice", owner: "Added by you" }[c.source] || "")}</div>
+      ${c.email ? `<button class="small ghost" style="margin-top:6px" data-askrev="${c.id}">⭐ Ask for a review</button>` : ""}</div>`).join("")
       : `<div class="card"><p>No customers yet.</p></div>`;
+    document.querySelectorAll("[data-askrev]").forEach(b => b.onclick = async () => {
+      const c = customers.find(x => x.id === b.dataset.askrev); b.disabled = true;
+      try { await api("/reviews", { method: "POST", body: JSON.stringify({ name: c.name, email: c.email, customer_id: c.id }) }); b.textContent = "Sent ✓"; }
+      catch (e) { alert(e.message); b.disabled = false; }
+    });
   }
   $("addCust").onclick = async () => {
     if (!$("nc-name").value.trim()) return note($("custMsg"), "Add a name.");
@@ -389,16 +462,135 @@
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `timesheet-${weekStart.toISOString().slice(0, 10)}.csv`; a.click();
   };
 
+  // ---- reviews
+  async function loadReviews() {
+    let d; try { d = await api("/reviews"); } catch (e) { $("revStats").textContent = e.message; return; }
+    $("revStats").innerHTML = `<div style="display:flex;justify-content:space-around;text-align:center">
+      <div><b style="font-size:22px">${d.sent}</b><div class="hint">asked</div></div><div><b style="font-size:22px">${d.answered}</b><div class="hint">answered</div></div>
+      <div><b style="font-size:22px">${d.average ?? "–"}</b><div class="hint">average ⭐</div></div><div><b style="font-size:22px">${d.clicked}</b><div class="hint">went to review</div></div></div>`;
+    $("revList").innerHTML = d.reviews.map(r => `<div class="doc"><b>${esc(r.name || r.email)}</b> ${r.rating ? "⭐".repeat(r.rating) : `<span class="tag">Waiting</span>`}
+      ${r.clicked ? `<span class="tag paid">Left a review link click</span>` : ""}${r.feedback ? `<div class="hint">“${esc(r.feedback)}”</div>` : ""}
+      <div class="hint">Asked ${new Date(r.sent_at).toLocaleDateString()}</div></div>`).join("");
+  }
+  $("askReview").onclick = async () => {
+    if (!$("r-email").value.includes("@")) return note($("revMsg"), "Add their email.");
+    const c = customers.find(x => x.name === $("r-name").value);
+    try { await api("/reviews", { method: "POST", body: JSON.stringify({ name: $("r-name").value, email: $("r-email").value, customer_id: c ? c.id : "" }) });
+      $("r-name").value = ""; $("r-email").value = ""; note($("revMsg"), "Sent ✓", true); loadReviews(); } catch (e) { note($("revMsg"), e.message); }
+  };
+  $("r-name").onchange = () => { const c = customers.find(x => x.name === $("r-name").value); if (c && c.email) $("r-email").value = c.email; };
+
+  // ---- checklists
+  async function loadChecklists() {
+    let d; try { d = await api("/checklists"); } catch (e) { $("clList").textContent = e.message; return; }
+    $("clList").innerHTML = d.checklists.map(c => {
+      const n = Object.keys(c.today).length;
+      return `<div class="card"><div style="display:flex;justify-content:space-between"><h2 style="margin:0">${esc(c.name)}</h2>
+        <span class="tag ${n >= c.items.length ? "paid" : ""}">${n} of ${c.items.length} today</span></div>
+        ${c.items.map((it, i) => { const t = c.today[i]; return `<div style="padding:5px 0;border-bottom:1px solid var(--line)">${t ? "✅" : "⬜"} ${esc(it)}${(c.photo_items || []).includes(i) ? " 📷" : ""}
+          ${t ? `<div class="hint">${esc(t.by)}, ${new Date(t.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}${t.photo ? ` · <a href="${esc(t.photo)}" target="_blank" rel="noopener">photo</a>` : ""}</div>` : ""}</div>`; }).join("")}
+        <button class="small ghost" style="margin-top:8px" data-cloff="${c.id}">${c.active ? "Turn off" : "Turn on"}</button></div>`;
+    }).join("") || `<div class="card"><p class="hint">No checklists yet.</p></div>`;
+    document.querySelectorAll("[data-cloff]").forEach(b => b.onclick = async () => {
+      const c = d.checklists.find(x => x.id === b.dataset.cloff);
+      await api(`/checklists/${c.id}`, { method: "POST", body: JSON.stringify({ name: c.name, items: c.items, photo_items: c.photo_items, active: !c.active }) }).catch(e => alert(e.message));
+      loadChecklists();
+    });
+  }
+  $("addCl").onclick = async () => {
+    const lines = $("cl-items").value.split("\n").map(l => l.trim()).filter(Boolean);
+    if (!$("cl-name").value.trim() || !lines.length) return note($("clMsg"), "Add a name and at least one item.");
+    const items = lines.map(l => l.replace(/\s*\*$/, "")), photo_items = lines.map((l, i) => l.endsWith("*") ? i : -1).filter(i => i >= 0);
+    try { await api("/checklists", { method: "POST", body: JSON.stringify({ name: $("cl-name").value, items, photo_items }) });
+      $("cl-name").value = ""; $("cl-items").value = ""; note($("clMsg"), "Saved ✓", true); loadChecklists(); } catch (e) { note($("clMsg"), e.message); }
+  };
+
+  // ---- posts
+  const PLATS = ["Facebook", "Instagram", "TikTok", "Nextdoor", "Google Business", "LinkedIn"];
+  $("po-plat").innerHTML = PLATS.map((p, i) => `<label style="display:flex;gap:4px;align-items:center;font-weight:500;margin:0;border:1px solid var(--line);border-radius:99px;padding:4px 10px"><input type="checkbox" value="${p}" ${i < 2 ? "checked" : ""} style="width:16px;height:16px">${p}</label>`).join("");
+  function paintPosts(posts) {
+    return posts.map(p => `<div class="doc"><b>${esc(p.day || "")}</b> · <span class="tag">${esc(p.platform || "")}</span>
+      <p style="white-space:pre-wrap;margin:8px 0">${esc(p.caption)}</p><div class="hint">${(p.hashtags || []).map(h => esc(h.startsWith("#") ? h : "#" + h)).join(" ")}</div>
+      ${p.image_idea ? `<div class="hint">📷 Picture idea: ${esc(p.image_idea)}</div>` : ""}
+      <button class="small ghost" style="margin-top:6px" data-copypost="${esc(p.caption + "\n\n" + (p.hashtags || []).map(h => h.startsWith("#") ? h : "#" + h).join(" "))}">Copy</button></div>`).join("");
+  }
+  function wireCopy() { document.querySelectorAll("[data-copypost]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copypost); b.textContent = "Copied ✓"; } catch {} }); }
+  async function loadPosts() {
+    try { const d = await api("/posts"); $("postList").innerHTML = d.batches.map(bt => `<h3>${esc(new Date(bt.created_at).toLocaleDateString())} · ${esc(bt.topic.slice(0, 60))}</h3>` + paintPosts(bt.posts)).join(""); wireCopy(); } catch {}
+  }
+  $("makePosts").onclick = async () => {
+    if ($("po-topic").value.trim().length < 3) return note($("poMsg"), "Tell it what to post about.");
+    $("makePosts").disabled = true; $("makePosts").textContent = "Writing… (about 20 seconds)";
+    try { await api("/posts", { method: "POST", body: JSON.stringify({ topic: $("po-topic").value, tone: $("po-tone").value,
+      platforms: [...document.querySelectorAll("#po-plat input:checked")].map(i => i.value) }) }); $("poMsg").className = "msg"; loadPosts(); }
+    catch (e) { note($("poMsg"), e.message); }
+    $("makePosts").disabled = false; $("makePosts").textContent = "Write my posts";
+  };
+
+  // ---- receipts
+  let rcMonth = new Date().toISOString().slice(0, 7), rcData = null;
+  async function shrinkPhoto(file) {
+    const img = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas"); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.85);
+  }
+  $("rc-photo").onchange = async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+    note($("rcMsg"), "Reading your receipt…", true);
+    try { const d = await api("/receipts", { method: "POST", body: JSON.stringify({ photo: await shrinkPhoto(f) }) });
+      note($("rcMsg"), d.receipt.read_ok ? `Saved ✓ ${d.receipt.vendor} · ${money(d.receipt.total)}` : "Saved. We couldn't read it clearly, so check the details below.", d.receipt.read_ok);
+      rcMonth = d.receipt.receipt_date.slice(0, 7); loadReceipts(); } catch (err) { note($("rcMsg"), err.message); }
+  };
+  async function loadReceipts() {
+    const [y, m] = rcMonth.split("-").map(Number);
+    $("rcMonth").textContent = new Date(y, m - 1, 1).toLocaleDateString([], { month: "long", year: "numeric" });
+    try { rcData = await api(`/receipts?month=${rcMonth}`); } catch (e) { $("rcList").textContent = e.message; return; }
+    $("rcTotals").innerHTML = `<div class="total">Total ${money(rcData.total)} <span class="hint">(tax ${money(rcData.tax)})</span></div>`
+      + Object.entries(rcData.by_category).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div style="display:flex;justify-content:space-between"><span>${esc(k)}</span><span>${money(v)}</span></div>`).join("");
+    $("rcList").innerHTML = rcData.receipts.map(r => `<div class="doc"><div class="top"><div><b>${esc(r.vendor || "Unknown store")}</b> · ${esc(r.receipt_date)}<br>
+      <select data-rccat="${r.id}" style="width:auto;padding:4px 8px;margin-top:4px">${rcData.categories.map(c => `<option ${c === r.category ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
+      ${r.note ? `<div class="hint">${esc(r.note)}</div>` : ""}</div><div style="text-align:right"><b>${money(r.total)}</b>
+      ${r.photo_url ? `<br><a href="${esc(r.photo_url)}" target="_blank" rel="noopener" class="hint">photo</a>` : ""}</div></div>
+      <div class="actions"><button class="small ghost" data-rcfix="${r.id}">Fix amount or store</button><button class="small ghost" data-rcdel="${r.id}">Delete</button></div></div>`).join("")
+      || `<div class="card"><p class="hint">No receipts this month.</p></div>`;
+    const save = (r, extra) => api(`/receipts/${r.id}`, { method: "POST", body: JSON.stringify({ vendor: r.vendor, receipt_date: r.receipt_date, total: r.total, tax: r.tax, category: r.category, note: r.note, ...extra }) });
+    document.querySelectorAll("[data-rccat]").forEach(s => s.onchange = async () => { const r = rcData.receipts.find(x => x.id === s.dataset.rccat); await save(r, { category: s.value }).catch(e => alert(e.message)); loadReceipts(); });
+    document.querySelectorAll("[data-rcfix]").forEach(b => b.onclick = async () => {
+      const r = rcData.receipts.find(x => x.id === b.dataset.rcfix);
+      const vendor = prompt("Store name", r.vendor); if (vendor === null) return;
+      const total = prompt("Total $", (r.total / 100).toFixed(2)); if (total === null) return;
+      const dt = prompt("Date (YYYY-MM-DD)", r.receipt_date); if (dt === null) return;
+      await save(r, { vendor, total: Math.round(Number(total) * 100) || 0, receipt_date: dt }).catch(e => alert(e.message)); loadReceipts();
+    });
+    document.querySelectorAll("[data-rcdel]").forEach(b => b.onclick = async () => { if (confirm("Delete this receipt?")) { await api(`/receipts/${b.dataset.rcdel}/delete`, { method: "POST" }).catch(() => {}); loadReceipts(); } });
+  }
+  const shiftMonth = (n) => { const [y, m] = rcMonth.split("-").map(Number); const d = new Date(y, m - 1 + n, 1); rcMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; loadReceipts(); };
+  $("rcPrev").onclick = () => shiftMonth(-1); $("rcNext").onclick = () => shiftMonth(1);
+  $("rcCsv").onclick = () => {
+    if (!rcData) return;
+    const rows = [["Date", "Store", "Category", "Total", "Tax", "Note"], ...rcData.receipts.map(r => [r.receipt_date, r.vendor, r.category, (r.total / 100).toFixed(2), (r.tax / 100).toFixed(2), r.note])];
+    const csv = rows.map(r => r.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `receipts-${rcMonth}.csv`; a.click();
+  };
+
   // ---- profile
   $("saveProf").onclick = async () => {
     try { await api("/profile", { method: "POST", body: JSON.stringify({ business_name: $("p-name").value, phone: $("p-phone").value, address: $("p-addr").value,
-      logo_url: $("p-logo").value, payment_note: $("p-pay").value }) }); note($("profMsg"), "Saved ✓", true); loadMe(); } catch (e) { note($("profMsg"), e.message); }
+      logo_url: $("p-logo").value, payment_note: $("p-pay").value }) });
+      await api("/review-links", { method: "POST", body: JSON.stringify({ google_review_url: $("p-google").value.trim(), yelp_review_url: $("p-yelp").value.trim(),
+        facebook_review_url: $("p-fb").value.trim(), auto_review: $("p-auto").checked }) });
+      note($("profMsg"), "Saved ✓", true); loadMe(); } catch (e) { note($("profMsg"), e.message); }
   };
 
   // ---- tabs
   document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
     document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-    for (const t of ["docs", "customers", "staff", "profile", "more"]) show($("tab-" + t), t === b.dataset.tab);
+    for (const t of ["docs", "customers", "staff", "reviews", "checklists", "posts", "receipts", "profile", "more"]) show($("tab-" + t), t === b.dataset.tab);
+    if (b.dataset.tab === "reviews") loadReviews();
+    if (b.dataset.tab === "checklists") loadChecklists();
+    if (b.dataset.tab === "posts") loadPosts();
+    if (b.dataset.tab === "receipts") loadReceipts();
     if (b.dataset.tab === "staff") loadStaff().then(loadWeek);
   });
   if (new URLSearchParams(location.search).get("connect")) history.replaceState(null, "", location.pathname);

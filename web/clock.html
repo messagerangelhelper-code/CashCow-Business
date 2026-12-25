@@ -41,6 +41,7 @@
     <div class="status" id="status"></div>
     <p class="mute" id="hours" style="text-align:center"></p>
     <div id="shifts"></div>
+    <div id="lists"></div>
     <button class="check" id="done" style="font-size:16px;padding:12px">Done</button>
   </div>
 </main>
@@ -78,13 +79,42 @@
       $("hours").textContent = `${d.hours_this_week.toFixed(2)} hours this week`;
       $("shifts").innerHTML = d.shifts.length ? `<b>Your next shifts</b><ul>` + d.shifts.map(s => `<li>${esc(new Date(s.starts_at).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }))}, ${esc(t(s.starts_at))}–${esc(t(s.ends_at))}${s.note ? " · " + esc(s.note) : ""}</li>`).join("") + `</ul>` : `<p class="mute">No upcoming shifts.</p>`;
       $("pick").classList.add("hidden"); $("result").classList.remove("hidden");
+      loadLists();
     } catch (e) { $("msg").textContent = e.message; }
     document.querySelectorAll("#pick button").forEach(b => b.disabled = false);
+  }
+  let creds = {};
+  async function shrink(file) {
+    const img = await createImageBitmap(file); const scale = Math.min(1, 1400 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas"); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.8);
+  }
+  async function loadLists() {
+    creds = { staff_id: $("who").value, pin: $("pin").value };
+    const r = await fetch(`${API}/${encodeURIComponent(key)}/my-checklists`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...creds, action: "status" }) });
+    const d = await r.json().catch(() => ({ checklists: [] }));
+    $("lists").innerHTML = (d.checklists || []).map(c => `<div style="margin-top:14px"><b>✅ ${esc(c.name)}</b>` + c.items.map((it, i) => {
+      const done = c.done.includes(i), photo = (c.photo_items || []).includes(i);
+      return `<label style="display:flex;gap:10px;align-items:center;font-weight:400;padding:8px 0;border-bottom:1px solid #e2e8f0">
+        <input type="checkbox" data-cl="${esc(c.id)}" data-i="${i}" data-photo="${photo ? 1 : 0}" ${done ? "checked" : ""} style="width:24px;height:24px;letter-spacing:0">
+        <span>${esc(it)}${photo ? " 📷" : ""}</span></label>`; }).join("") + `</div>`).join("");
+    document.querySelectorAll("[data-cl]").forEach(cb => cb.onchange = async () => {
+      const body = { ...creds, checklist_id: cb.dataset.cl, item: Number(cb.dataset.i), done: cb.checked };
+      if (cb.checked && cb.dataset.photo === "1") {
+        const f = await new Promise(res => { const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.capture = "environment"; inp.onchange = () => res(inp.files[0]); inp.click(); });
+        if (!f) { cb.checked = false; return; }
+        body.photo = await shrink(f);
+      }
+      cb.disabled = true;
+      const r = await fetch(`${API}/${encodeURIComponent(key)}/checklists`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (!r.ok) { const x = await r.json().catch(() => ({})); alert(x.detail || "Couldn't save. Try again."); cb.checked = !cb.checked; }
+      cb.disabled = false;
+    });
   }
   $("btnIn").onclick = () => go("in");
   $("btnOut").onclick = () => go("out");
   $("btnCheck").onclick = () => go("status");
-  $("done").onclick = () => { $("pin").value = ""; $("who").value = ""; $("result").classList.add("hidden"); $("pick").classList.remove("hidden"); };
+  $("done").onclick = () => { creds = {}; $("lists").innerHTML = ""; $("pin").value = ""; $("who").value = ""; $("result").classList.add("hidden"); $("pick").classList.remove("hidden"); };
 </script>
 </body>
 </html>
