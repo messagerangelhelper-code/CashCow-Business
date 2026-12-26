@@ -150,6 +150,10 @@
           <div><label for="s-phone">Phone (optional)</label><input id="s-phone" type="tel" maxlength="30"></div>
           <div><label for="s-email">Email <span class="hint">for shift alerts</span></label><input id="s-email" type="email" maxlength="120"></div>
         </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <div><label for="s-zip">Home ZIP <span class="hint">for nearby shifts</span></label><input id="s-zip" inputmode="numeric" maxlength="5"></div>
+          <div><label for="s-miles">Will travel</label><select id="s-miles"><option value="10">10 miles</option><option value="25" selected>25 miles</option><option value="50">50 miles</option><option value="100">100 miles</option></select></div>
+        </div>
         <label for="s-pin">Clock-in PIN <span class="hint">4 to 6 digits, tell them privately</span></label><input id="s-pin" inputmode="numeric" maxlength="6">
         <label for="s-rate">Hourly pay $ <span class="hint">optional, for payroll totals</span></label><input id="s-rate" type="number" min="0" step="0.01">
         <div id="staffMsg" class="msg"></div>
@@ -221,7 +225,10 @@
         <div id="facList"></div>
         <h3>Add a facility</h3>
         <label for="fa-name">Facility name</label><input id="fa-name" maxlength="120" placeholder="Sunrise Nursing & Rehab">
-        <label for="fa-addr">Address</label><input id="fa-addr" maxlength="300">
+        <div style="display:grid;grid-template-columns:3fr 1fr;gap:6px">
+          <div><label for="fa-addr">Address</label><input id="fa-addr" maxlength="300"></div>
+          <div><label for="fa-zip">ZIP</label><input id="fa-zip" inputmode="numeric" maxlength="5"></div>
+        </div>
         <label for="fa-contact">Scheduling contact</label><input id="fa-contact" maxlength="120">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
           <div><label for="fa-email">Billing email</label><input id="fa-email" type="email" maxlength="120"></div>
@@ -584,7 +591,7 @@
       <div class="actions"><button class="small ghost" data-pin="${p.id}">New PIN</button><button class="small ghost" data-act="${p.id}">${p.active ? "Remove from clock" : "Bring back"}</button></div></div>`).join("")
       : `<p class="hint">No one yet.</p>`;
     $("sh-staff").innerHTML = staff.filter(p => p.active).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("");
-    const upd = (p, extra) => api(`/staff/${p.id}`, { method: "POST", body: JSON.stringify({ name: p.name, phone: p.phone, email: p.email || "", role: p.role, hourly_rate: p.hourly_rate, active: p.active, pin: "", ...extra }) });
+    const upd = (p, extra) => api(`/staff/${p.id}`, { method: "POST", body: JSON.stringify({ name: p.name, phone: p.phone, email: p.email || "", zip: p.zip || "", travel_miles: p.travel_miles || 25, role: p.role, hourly_rate: p.hourly_rate, active: p.active, pin: "", ...extra }) });
     document.querySelectorAll("[data-pin]").forEach(b => b.onclick = async () => { const p = staff.find(x => x.id === b.dataset.pin); const pin = prompt(`New 4 to 6 digit PIN for ${p.name}:`); if (pin && /^\d{4,6}$/.test(pin)) { await upd(p, { pin }).catch(e => alert(e.message)); alert("PIN changed."); } });
     document.querySelectorAll("[data-act]").forEach(b => b.onclick = async () => { const p = staff.find(x => x.id === b.dataset.act); await upd(p, { active: !p.active }).catch(e => alert(e.message)); loadStaff(); });
   }
@@ -592,9 +599,9 @@
   $("addStaff").onclick = async () => {
     if (!$("s-name").value.trim()) return note($("staffMsg"), "Add their name.");
     if (!/^\d{4,6}$/.test($("s-pin").value)) return note($("staffMsg"), "Give them a 4 to 6 digit PIN.");
-    try { await api("/staff", { method: "POST", body: JSON.stringify({ name: $("s-name").value, role: $("s-role").value, phone: $("s-phone").value, email: $("s-email").value, pin: $("s-pin").value,
+    try { await api("/staff", { method: "POST", body: JSON.stringify({ name: $("s-name").value, role: $("s-role").value, phone: $("s-phone").value, email: $("s-email").value, zip: $("s-zip").value, travel_miles: Number($("s-miles").value), pin: $("s-pin").value,
       hourly_rate: Math.round(Number($("s-rate").value || 0) * 100) }) });
-      ["s-name", "s-role", "s-phone", "s-email", "s-pin", "s-rate"].forEach(id => $(id).value = ""); note($("staffMsg"), "Added ✓", true); loadStaff(); } catch (e) { note($("staffMsg"), e.message); }
+      ["s-name", "s-role", "s-phone", "s-email", "s-zip", "s-pin", "s-rate"].forEach(id => $(id).value = ""); note($("staffMsg"), "Added ✓", true); loadStaff(); } catch (e) { note($("staffMsg"), e.message); }
   };
   async function loadWeek() {
     const end = new Date(weekStart); end.setDate(end.getDate() + 6);
@@ -766,7 +773,7 @@
       <span class="tag ${c.state_of === "expired" ? "overdue" : "accepted"}">${c.state_of === "expired" ? "Expired" : "Expires"} ${esc(c.expires_on)}</span></div>`).join("") : `<p class="hint">Everything is current ✓</p>`);
     $("nurseList").innerHTML = nurses.map(p => {
       const gaps = staffing.gaps[p.id] || [], mine = staffing.credentials.filter(c => c.staff_id === p.id);
-      return `<div class="doc"><b>${esc(p.name)}</b> <span class="tag">${esc(p.role || "no role")}</span>
+      return `<div class="doc"><b>${esc(p.name)}</b> <span class="tag">${esc(p.role || "no role")}</span>${p.zip ? ` <span class="hint">📍 ${esc(p.zip)} · ${esc(p.travel_miles || 25)} mi</span>` : ` <span class="hint">No ZIP: gets every alert</span>`}
         ${roles.includes(p.role) ? (gaps.length ? `<span class="tag overdue">Missing: ${esc(gaps.join(", "))}</span>` : `<span class="tag paid">Ready to work ✓</span>`) : `<span class="hint">Set their job to one of: ${esc(roles.join(", "))}</span>`}
         ${mine.map(c => `<div class="hint">${c.state_of === "ok" ? "✅" : c.state_of === "soon" ? "🟡" : "🔴"} ${esc(c.kind)}${c.number ? " #" + esc(c.number) : ""}${c.state ? " (" + esc(c.state) + ")" : ""}${c.expires_on ? " · expires " + esc(c.expires_on) : ""}${c.photo_url ? ` · <a href="${esc(c.photo_url)}" target="_blank" rel="noopener">photo</a>` : ""} <a href="#" data-delcred="${c.id}">remove</a></div>`).join("")}</div>`;
     }).join("") || `<p class="hint">No nurses yet.</p>`;
@@ -784,7 +791,7 @@
     let d; try { d = await api("/connector"); } catch (e) { $("applicants").textContent = e.message; return; }
     $("joinUrl").value = d.join_url;
     $("applicants").innerHTML = d.applicants.map(a => `<div class="doc"><b>${esc(a.name)}</b> <span class="tag">${esc(a.role)}</span>
-      <div class="hint">${esc(a.email)}${a.phone ? " · " + esc(a.phone) : ""} · applied ${esc(new Date(a.created_at).toLocaleDateString())}</div>
+      <div class="hint">${esc(a.email)}${a.phone ? " · " + esc(a.phone) : ""}${a.zip ? ` · ZIP ${esc(a.zip)} (up to ${esc(a.travel_miles)} mi)` : ""} · applied ${esc(new Date(a.created_at).toLocaleDateString())}</div>
       ${a.note ? `<div class="hint">“${esc(a.note)}”</div>` : ""}
       ${(a.docs || []).map(x => `<div class="hint">📄 ${esc(x.kind)}${x.number ? " #" + esc(x.number) : ""}${x.state ? " (" + esc(x.state) + ")" : ""}${x.expires_on ? " · expires " + esc(x.expires_on) : ""}${x.photo_url ? ` · <a href="${esc(x.photo_url)}" target="_blank" rel="noopener">photo</a>` : ""}</div>`).join("") || `<div class="hint">No documents uploaded</div>`}
       <div class="hint">Check their documents before you approve (nurses: look up the license with the state board of nursing).</div>
@@ -845,9 +852,9 @@
   $("addFac").onclick = async () => {
     if (!$("fa-name").value.trim()) return note($("faMsg"), "Add the facility name.");
     const rates = {}; document.querySelectorAll("[data-rate]").forEach(el => { rates[el.dataset.rate] = Math.round(Number(el.value || 0) * 100); });
-    try { await api("/facilities", { method: "POST", body: JSON.stringify({ name: $("fa-name").value, address: $("fa-addr").value, contact_name: $("fa-contact").value,
+    try { await api("/facilities", { method: "POST", body: JSON.stringify({ name: $("fa-name").value, address: $("fa-addr").value, zip: $("fa-zip").value, contact_name: $("fa-contact").value,
       email: $("fa-email").value, phone: $("fa-phone").value, rates }) });
-      ["fa-name", "fa-addr", "fa-contact", "fa-email", "fa-phone"].forEach(id => $(id).value = ""); document.querySelectorAll("[data-rate]").forEach(el => el.value = ""); note($("faMsg"), "Saved ✓", true); loadStaffing(); }
+      ["fa-name", "fa-addr", "fa-zip", "fa-contact", "fa-email", "fa-phone"].forEach(id => $(id).value = ""); document.querySelectorAll("[data-rate]").forEach(el => el.value = ""); note($("faMsg"), "Saved ✓", true); loadStaffing(); }
     catch (e) { note($("faMsg"), e.message); }
   };
   $("postShift").onclick = async () => {
