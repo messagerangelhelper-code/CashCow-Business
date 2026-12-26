@@ -128,7 +128,11 @@
   fetch(API + encodeURIComponent(token)).then(r => r.json().then(d => r.ok ? d : Promise.reject(d.detail)))
     .then(d => {
       $("title").textContent = d.title; $("biz").textContent = d.business ? `with ${d.business}` : ""; document.title = d.title;
-      if (d.provider === "daily" && d.room_url) { $("p2p").style.display = "none"; $("daily").style.display = "block"; $("daily").src = d.room_url; }
+      if (d.provider === "daily" && d.room_url) {
+        $("p2p").style.display = "none"; $("daily").style.display = "block"; $("daily").src = d.room_url;
+        const help = document.createElement("a"); help.href = d.room_url; help.textContent = "Video not starting? Open the call directly";
+        help.style.cssText = "display:block;text-align:center;color:#a5b4fc;padding:8px;font-size:14px"; document.body.appendChild(help);
+      }
       else $("join").onclick = joinP2P;
     })
     .catch(e => { $("start").innerHTML = `<div style="font-size:40px">⚠️</div><div>${String(e || "This meeting link isn't valid.").replace(/</g, "&lt;")}</div>`; });
