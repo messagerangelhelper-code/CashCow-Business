@@ -28,7 +28,7 @@
 </style>
 </head>
 <body>
-<header><b id="agency">Apply to work with us</b><span>Nurse application</span></header>
+<header><b id="agency">Apply to work with us</b><span id="sub">Job application</span></header>
 <main>
   <div id="form">
     <div class="card">
@@ -36,11 +36,11 @@
       <label for="name">Full name</label><input id="name" maxlength="80" autocomplete="name">
       <label for="email">Email <span class="mute">(shift alerts come here)</span></label><input id="email" type="email" maxlength="120" autocomplete="email">
       <label for="phone">Phone</label><input id="phone" type="tel" maxlength="30" autocomplete="tel">
-      <label for="role">I am a</label><select id="role"><option value="CNA">CNA</option><option value="LPN">LPN</option><option value="RN">RN</option></select>
+      <label for="role">Job I'm applying for</label><select id="role"></select>
     </div>
     <div class="card">
       <h2>Your documents</h2>
-      <p class="mute">Take a clear photo of each card. The agency checks them before you can pick up shifts.</p>
+      <p class="mute" id="docHint">Take a clear photo of each document. The agency checks them before you can pick up shifts.</p>
       <div id="docs"></div>
     </div>
     <div class="card">
@@ -81,6 +81,7 @@
 
   function drawDocs() {
     const kinds = required[$("role").value] || [];
+    $("docHint").textContent = kinds.length ? "Take a clear photo of each document. The agency checks them before you can pick up shifts." : "No documents are required for this job. Send your application below.";
     $("docs").innerHTML = kinds.map((k, n) => `<div class="doc"><b>${esc(k)}</b>
       <div class="row"><div><label for="num${n}">Number</label><input id="num${n}" maxlength="60"></div>
       <div><label for="st${n}">State</label><input id="st${n}" maxlength="2" placeholder="TX"></div></div>
@@ -96,7 +97,9 @@
   }
 
   fetch(API + encodeURIComponent(token)).then(r => r.json().then(d => r.ok ? d : Promise.reject(d.detail)))
-    .then(d => { $("agency").textContent = `Work with ${d.agency}`; document.title = `Apply · ${d.agency}`; required = d.required; drawDocs(); })
+    .then(d => { $("agency").textContent = `Work with ${d.agency}`; document.title = `Apply · ${d.agency}`; required = d.required;
+      $("role").innerHTML = d.roles.map(r => `<option>${esc(r)}</option>`).join("");
+      $("sub").textContent = `${(d.words && d.words.worker) ? d.words.worker.charAt(0).toUpperCase() + d.words.worker.slice(1) : "Job"} application`; drawDocs(); })
     .catch(e => { $("form").innerHTML = `<div class="card"><p>${esc(e || "This link isn't valid. Ask the agency for the right one.")}</p></div>`; });
   $("role").onchange = () => { photos = {}; drawDocs(); };
 
@@ -106,7 +109,7 @@
     if (name.length < 2 || !email.includes("@")) return $("msg").textContent = "Add your name and email.";
     const kinds = required[$("role").value] || [];
     const docs = kinds.map((k, n) => ({ kind: k, number: $(`num${n}`).value, state: $(`st${n}`).value, expires_on: $(`exp${n}`).value, photo: photos[k] || "" }));
-    if (!docs.some(d => d.photo)) return $("msg").textContent = "Add a photo of at least your license or certificate.";
+    if (kinds.length && !docs.some(d => d.photo)) return $("msg").textContent = "Add a photo of at least one of your documents.";
     $("send").disabled = true; $("send").textContent = "Sending…";
     try {
       const r = await fetch(API + encodeURIComponent(token), { method: "POST", headers: { "Content-Type": "application/json" },

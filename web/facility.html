@@ -31,9 +31,9 @@
 <main>
   <div id="body">
     <div class="card">
-      <h2>Request a nurse</h2>
+      <h2 id="reqTitle">Request staff</h2>
       <div class="g2">
-        <div><label for="role">Role</label><select id="role"><option>CNA</option><option>LPN</option><option>RN</option></select></div>
+        <div><label for="role">Job</label><select id="role"></select></div>
         <div><label for="count">How many</label><input id="count" type="number" min="1" max="10" value="1"></div>
       </div>
       <div class="g3">
@@ -41,7 +41,7 @@
         <div><label for="start">Start</label><input id="start" type="time" value="07:00"></div>
         <div><label for="end">End</label><input id="end" type="time" value="19:00"></div>
       </div>
-      <label for="note">Note for the nurse (optional)</label><input id="note" maxlength="200" placeholder="Unit, who to ask for, parking">
+      <label for="note">Note for the worker (optional)</label><input id="note" maxlength="200" placeholder="Unit, who to ask for, parking">
       <button class="wide" id="send">Request</button>
       <div class="msg" id="msg"></div>
     </div>
@@ -63,7 +63,10 @@
     try {
       const r = await fetch(API + encodeURIComponent(token)); const d = await r.json();
       if (!r.ok) throw new Error(d.detail);
-      $("fac").textContent = d.facility; $("agency").textContent = `Staffing by ${d.agency}`; document.title = `Request staff · ${d.facility}`;
+      $("fac").textContent = d.facility;
+      if (!$("role").options.length) $("role").innerHTML = (d.roles || []).map(r => `<option>${esc(r)}</option>`).join("");
+      const W = d.words || { worker: "worker", workers: "workers" };
+      $("reqTitle").textContent = `Request a ${W.worker}`; $("agency").textContent = `Staffing by ${d.agency}`; document.title = `Request staff · ${d.facility}`;
       $("call").textContent = d.agency_phone ? `Questions or changes to a filled shift? Call ${d.agency} at ${d.agency_phone}.` : "";
       $("list").innerHTML = d.shifts.map(s => {
         const a = new Date(s.starts_at), b = new Date(s.ends_at);
@@ -71,7 +74,7 @@
           ${esc(a.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }))}–${esc(b.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }))} · ${esc(s.role)}
           ${s.note ? `<div class="mute">${esc(s.note)}</div>` : ""}</div>
           <div style="text-align:right">${s.status === "filled" ? `<span class="tag filled">✓ ${esc(s.nurse || "Filled")}</span>`
-            : `<span class="tag open">Finding a nurse</span><br><button class="small" data-cancel="${esc(s.id)}">Cancel</button>`}</div></div>`;
+            : `<span class="tag open">Finding someone</span><br><button class="small" data-cancel="${esc(s.id)}">Cancel</button>`}</div></div>`;
       }).join("") || `<p class="mute">No upcoming shifts yet.</p>`;
       document.querySelectorAll("[data-cancel]").forEach(b => b.onclick = async () => {
         if (!confirm("Cancel this request?")) return;
@@ -91,7 +94,7 @@
         body: JSON.stringify({ role: $("role").value, count: Number($("count").value || 1), starts_at: a.toISOString(), ends_at: b.toISOString(), note: $("note").value }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.detail || "Something went wrong. Try again.");
-      msg.textContent = `Requested ✓ We've alerted ${d.nurses_alerted} qualified nurse${d.nurses_alerted === 1 ? "" : "s"}. You'll see who's coming here.`; msg.className = "msg ok";
+      msg.textContent = `Requested ✓ We've alerted ${d.nurses_alerted} qualified ${d.nurses_alerted === 1 ? "person" : "people"}. You'll see who's coming here.`; msg.className = "msg ok";
       $("note").value = ""; load();
     } catch (e) { msg.textContent = e.message; msg.className = "msg err"; }
     $("send").disabled = false;

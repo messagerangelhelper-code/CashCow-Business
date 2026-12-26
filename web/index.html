@@ -177,23 +177,30 @@
 
     <div id="tab-staffing" class="hidden">
       <div class="card">
-        <h2>🔗 Connect nurses and facilities</h2>
-        <p class="hint">Share these links. Nurses apply with their license and cards; facilities request shifts. Qualified nurses get an email the moment a shift opens, and the first to tap it gets it.</p>
-        <label>Nurse sign-up link <span class="hint">put it in job ads, texts and on your website</span></label>
+        <h2>🔗 Connect workers and clients</h2>
+        <label for="st-type">Type of staffing</label><select id="st-type"></select>
+        <div id="st-customBox" class="hidden">
+          <label for="st-custom">Your job titles and required documents <span class="hint">one per line: Job title: document, document</span></label>
+          <textarea id="st-custom" rows="4" placeholder="Valet: Driver license, Background check&#10;Event security: Security license (Level II)"></textarea>
+        </div>
+        <div id="stMsg" class="msg"></div>
+        <button class="ghost small" id="saveType" style="margin-top:6px">Save type of staffing</button>
+        <p class="hint">Pick your type of staffing, then share these links. Workers apply with photos of their required documents; your clients request shifts. Qualified workers get an email the moment a shift opens, and the first to tap it gets it.</p>
+        <label>Worker sign-up link <span class="hint">put it in job ads, texts and on your website</span></label>
         <div style="display:flex;gap:6px"><input id="joinUrl" readonly><button class="ghost small" id="copyJoin">Copy</button></div>
         <h3>Applications to review</h3>
         <div id="applicants"></div>
-        <h3>Facility request links</h3>
-        <p class="hint">Send each facility its own private link. They can request shifts and see which nurse is coming.</p>
+        <h3>Client request links</h3>
+        <p class="hint">Send each client (facility, site or venue) its own private link. They request shifts and see who's coming.</p>
         <div id="portalLinks"></div>
       </div>
       <div class="card" id="credAlerts"></div>
       <div class="card">
-        <h2>Nurses</h2>
-        <p class="hint">A nurse can claim a shift only when their license, CPR/BLS and TB test are current. Add nurses (with role RN, LPN or CNA) in <b>Staff & time clock</b>.</p>
+        <h2 id="w-title">Nurses</h2>
+        <p class="hint" id="w-hint">A worker can claim a shift only when the documents their job requires are current. Add people in <b>Staff & time clock</b> with one of your job titles, or approve applications above.</p>
         <div id="nurseList"></div>
         <h3>Add a credential</h3>
-        <label for="cr-staff">Nurse</label><select id="cr-staff"></select>
+        <label for="cr-staff">Person</label><select id="cr-staff"></select>
         <label for="cr-kind">Type</label><select id="cr-kind"></select>
         <div style="display:grid;grid-template-columns:2fr 1fr;gap:6px">
           <div><label for="cr-num">License or certificate number</label><input id="cr-num" maxlength="60"></div>
@@ -221,18 +228,16 @@
           <div><label for="fa-phone">Phone</label><input id="fa-phone" type="tel" maxlength="30"></div>
         </div>
         <label>Bill rates per hour $</label>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
-          <input id="fa-rn" type="number" min="0" step="0.01" placeholder="RN"><input id="fa-lpn" type="number" min="0" step="0.01" placeholder="LPN"><input id="fa-cna" type="number" min="0" step="0.01" placeholder="CNA">
-        </div>
+        <div id="fa-rates" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"></div>
         <div id="faMsg" class="msg"></div>
         <button id="addFac" style="margin-top:10px;width:100%">Save facility</button>
       </div>
       <div class="card">
         <h2>Open shift board</h2>
-        <p class="hint">Post shifts, or let facilities request them with their link. Nurses with the right role, current credentials and an email on file get a claim link right away. First to claim gets it.</p>
+        <p class="hint">Post shifts, or let clients request them with their link. Workers with the right job, current documents and an email on file get a claim link right away. First to claim gets it.</p>
         <label for="os-fac">Facility</label><select id="os-fac"></select>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-          <div><label for="os-role">Role</label><select id="os-role"><option>RN</option><option>LPN</option><option selected>CNA</option></select></div>
+          <div><label for="os-role">Job</label><select id="os-role"></select></div>
           <div><label for="os-count">How many</label><input id="os-count" type="number" min="1" max="20" value="1"></div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
@@ -383,7 +388,7 @@
       <div class="card">
         <h2>Shown on your quotes and invoices</h2>
         <label for="p-ind">Type of business</label>
-        <select id="p-ind"><option value="">Any business</option><option value="nurse_staffing">Nurse staffing agency</option><option value="home_care">Home care agency (non-medical)</option></select>
+        <select id="p-ind"><option value="">Any business</option><option value="nurse_staffing">Staffing agency (nurses, security, labor, drivers…)</option><option value="home_care">Home care agency (non-medical)</option></select>
         <label for="p-tz">Time zone</label>
         <select id="p-tz"><option value="America/New_York">Eastern</option><option value="America/Chicago" selected>Central</option><option value="America/Denver">Mountain</option>
           <option value="America/Phoenix">Arizona</option><option value="America/Los_Angeles">Pacific</option><option value="America/Anchorage">Alaska</option><option value="Pacific/Honolulu">Hawaii</option></select>
@@ -745,6 +750,15 @@
   const opts = (list, label = (x) => x.name) => list.map(x => `<option value="${esc(x.id)}">${esc(label(x))}</option>`).join("");
   async function loadStaffing() {
     try { staffing = await api("/staffing"); if (!staff.length) staff = (await api("/staff")).staff; } catch (e) { $("credAlerts").textContent = e.message; return; }
+    const roles = staffing.roles || [], W = staffing.words || { worker: "worker", workers: "workers", place: "client", places: "clients" };
+    const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    $("w-title").textContent = cap(W.workers);
+    $("st-type").innerHTML = (staffing.profiles || []).map(p => `<option value="${esc(p.key)}" ${p.key === staffing.profile ? "selected" : ""}>${esc(p.label)}</option>`).join("");
+    show($("st-customBox"), staffing.profile === "custom" || Object.keys(staffing.custom || {}).length > 0);
+    $("st-custom").value = Object.entries(staffing.custom || {}).map(([r, d]) => `${r}: ${d.join(", ")}`).join("\n");
+    $("roleList").innerHTML = ["Caregiver", ...roles].map(r => `<option value="${esc(r)}">`).join("");
+    $("os-role").innerHTML = roles.map(r => `<option>${esc(r)}</option>`).join("");
+    $("fa-rates").innerHTML = roles.map((r, n) => `<input data-rate="${esc(r)}" type="number" min="0" step="0.01" placeholder="${esc(r)}">`).join("");
     const nurses = staff.filter(p => p.active);
     const nameOf = (id) => (staff.find(p => p.id === id) || {}).name || "?";
     const bad = staffing.credentials.filter(c => c.state_of !== "ok");
@@ -753,14 +767,14 @@
     $("nurseList").innerHTML = nurses.map(p => {
       const gaps = staffing.gaps[p.id] || [], mine = staffing.credentials.filter(c => c.staff_id === p.id);
       return `<div class="doc"><b>${esc(p.name)}</b> <span class="tag">${esc(p.role || "no role")}</span>
-        ${["RN", "LPN", "CNA"].includes(p.role) ? (gaps.length ? `<span class="tag overdue">Missing: ${esc(gaps.join(", "))}</span>` : `<span class="tag paid">Ready to work ✓</span>`) : `<span class="hint">Set role to RN, LPN or CNA</span>`}
+        ${roles.includes(p.role) ? (gaps.length ? `<span class="tag overdue">Missing: ${esc(gaps.join(", "))}</span>` : `<span class="tag paid">Ready to work ✓</span>`) : `<span class="hint">Set their job to one of: ${esc(roles.join(", "))}</span>`}
         ${mine.map(c => `<div class="hint">${c.state_of === "ok" ? "✅" : c.state_of === "soon" ? "🟡" : "🔴"} ${esc(c.kind)}${c.number ? " #" + esc(c.number) : ""}${c.state ? " (" + esc(c.state) + ")" : ""}${c.expires_on ? " · expires " + esc(c.expires_on) : ""}${c.photo_url ? ` · <a href="${esc(c.photo_url)}" target="_blank" rel="noopener">photo</a>` : ""} <a href="#" data-delcred="${c.id}">remove</a></div>`).join("")}</div>`;
     }).join("") || `<p class="hint">No nurses yet.</p>`;
     document.querySelectorAll("[data-delcred]").forEach(a => a.onclick = async (e) => { e.preventDefault(); if (confirm("Remove this credential?")) { await api(`/credentials/${a.dataset.delcred}/delete`, { method: "POST" }).catch(() => {}); loadStaffing(); } });
     $("cr-staff").innerHTML = opts(nurses); $("cr-kind").innerHTML = staffing.kinds.map(k => `<option>${esc(k)}</option>`).join("");
     const facs = staffing.facilities.filter(f => f.active);
     $("facList").innerHTML = facs.map(f => `<div class="doc"><b>${esc(f.name)}</b><div class="hint">${esc(f.address)} ${f.contact_name ? "· " + esc(f.contact_name) : ""}</div>
-      <div class="hint">${["RN", "LPN", "CNA"].map(r => (f.rates || {})[r] ? `${r} ${money(f.rates[r])}/hr` : "").filter(Boolean).join(" · ") || "No bill rates yet"}</div></div>`).join("") || `<p class="hint">No facilities yet.</p>`;
+      <div class="hint">${roles.map(r => (f.rates || {})[r] ? `${esc(r)} ${money(f.rates[r])}/hr` : "").filter(Boolean).join(" · ") || "No bill rates yet"}</div></div>`).join("") || `<p class="hint">No ${esc(W.places)} yet.</p>`;
     $("os-fac").innerHTML = opts(facs); $("bi-fac").innerHTML = opts(facs);
     if (!$("os-day").value) $("os-day").value = new Date().toISOString().slice(0, 10);
     if (!$("bi-start").value) { const d = new Date(); d.setDate(d.getDate() - 7); $("bi-start").value = d.toISOString().slice(0, 10); $("bi-end").value = new Date().toISOString().slice(0, 10); }
@@ -773,10 +787,10 @@
       <div class="hint">${esc(a.email)}${a.phone ? " · " + esc(a.phone) : ""} · applied ${esc(new Date(a.created_at).toLocaleDateString())}</div>
       ${a.note ? `<div class="hint">“${esc(a.note)}”</div>` : ""}
       ${(a.docs || []).map(x => `<div class="hint">📄 ${esc(x.kind)}${x.number ? " #" + esc(x.number) : ""}${x.state ? " (" + esc(x.state) + ")" : ""}${x.expires_on ? " · expires " + esc(x.expires_on) : ""}${x.photo_url ? ` · <a href="${esc(x.photo_url)}" target="_blank" rel="noopener">photo</a>` : ""}</div>`).join("") || `<div class="hint">No documents uploaded</div>`}
-      <div class="hint">Check the license with the state board of nursing before you approve.</div>
+      <div class="hint">Check their documents before you approve (nurses: look up the license with the state board of nursing).</div>
       <div class="actions"><button class="small" data-approve="${a.id}">Approve</button><button class="small ghost" data-decline="${a.id}">Decline</button></div></div>`).join("") || `<p class="hint">No applications waiting.</p>`;
     document.querySelectorAll("[data-approve]").forEach(b => b.onclick = async () => {
-      if (!confirm("Approve this nurse? They'll get a clock-in PIN by email.")) return;
+      if (!confirm("Approve this person? They'll get a clock-in PIN by email.")) return;
       try { const r = await api(`/applicants/${b.dataset.approve}/approve`, { method: "POST", body: JSON.stringify({}) }); alert(`Approved ✓ Their PIN is ${r.pin} (we emailed it to them).`); staff = []; loadStaffing(); } catch (e) { alert(e.message); }
     });
     document.querySelectorAll("[data-decline]").forEach(b => b.onclick = async () => { if (confirm("Decline this application?")) { await api(`/applicants/${b.dataset.decline}/decline`, { method: "POST" }).catch(() => {}); loadConnector(); } });
@@ -789,6 +803,13 @@
       try { await api(`/facilities/${b.dataset.portal}/portal`, { method: "POST" }); loadConnector(); } catch (e) { alert(e.message); }
     });
   }
+  $("st-type").onchange = () => show($("st-customBox"), true);
+  $("saveType").onclick = async () => {
+    const custom = {};
+    $("st-custom").value.split("\n").forEach(line => { const [r, d] = line.split(":"); if (r && r.trim()) custom[r.trim()] = (d || "").split(",").map(x => x.trim()).filter(Boolean); });
+    try { await api("/staffing-type", { method: "POST", body: JSON.stringify({ profile: $("st-type").value, custom_roles: custom }) }); note($("stMsg"), "Saved ✓", true); loadStaffing(); }
+    catch (e) { note($("stMsg"), e.message); }
+  };
   $("copyJoin").onclick = () => { navigator.clipboard.writeText($("joinUrl").value); $("copyJoin").textContent = "Copied ✓"; };
   async function loadBoard() {
     let d; try { d = await api("/open-shifts"); } catch (e) { $("board").textContent = e.message; return; }
@@ -823,10 +844,10 @@
   };
   $("addFac").onclick = async () => {
     if (!$("fa-name").value.trim()) return note($("faMsg"), "Add the facility name.");
-    const c = (id) => Math.round(Number($(id).value || 0) * 100);
+    const rates = {}; document.querySelectorAll("[data-rate]").forEach(el => { rates[el.dataset.rate] = Math.round(Number(el.value || 0) * 100); });
     try { await api("/facilities", { method: "POST", body: JSON.stringify({ name: $("fa-name").value, address: $("fa-addr").value, contact_name: $("fa-contact").value,
-      email: $("fa-email").value, phone: $("fa-phone").value, rates: { RN: c("fa-rn"), LPN: c("fa-lpn"), CNA: c("fa-cna") } }) });
-      ["fa-name", "fa-addr", "fa-contact", "fa-email", "fa-phone", "fa-rn", "fa-lpn", "fa-cna"].forEach(id => $(id).value = ""); note($("faMsg"), "Saved ✓", true); loadStaffing(); }
+      email: $("fa-email").value, phone: $("fa-phone").value, rates }) });
+      ["fa-name", "fa-addr", "fa-contact", "fa-email", "fa-phone"].forEach(id => $(id).value = ""); document.querySelectorAll("[data-rate]").forEach(el => el.value = ""); note($("faMsg"), "Saved ✓", true); loadStaffing(); }
     catch (e) { note($("faMsg"), e.message); }
   };
   $("postShift").onclick = async () => {
@@ -911,13 +932,14 @@
       ["Make your first quote and send it to yourself", "docs"], ["Add your team and give each a PIN", "staff"],
       ["Share the time clock link with your team", "staff"], ["Add your Google review link, then ask a customer for a review", "reviews"]] },
     nurse_staffing: { title: "Set up your staffing agency", sub: "Follow these in order. Tap a step to go there.", steps: [
-      ["In My business, pick “Nurse staffing agency” and add your details", "profile"],
-      ["Share your nurse sign-up link (Staffing tab): nurses apply with their license, CPR/BLS and TB photos", "staffing"],
-      ["Check each license with the state board of nursing, then tap Approve: they get a PIN and time clock link by email", "staffing"],
-      ["Or add nurses yourself in Staff & time clock (role RN, LPN or CNA, a PIN and their email for shift alerts)", "staff"],
-      ["Add your facilities with bill rates per hour", "staffing"],
-      ["Make each facility its request link and send it to them: they request shifts and see who's coming", "staffing"],
-      ["Post open shifts, or let facilities request them: qualified nurses get an email and the first to tap it gets the shift", "staffing"],
+      ["In My business, pick “Staffing agency” and add your details", "profile"],
+      ["In the Staffing tab, pick your type of staffing (or Custom with your own job titles) and save", "staffing"],
+      ["Share your worker sign-up link: people apply with photos of the documents their job needs", "staffing"],
+      ["Check their documents (nurses: state board of nursing lookup), then tap Approve: they get a PIN and time clock link by email", "staffing"],
+      ["Or add people yourself in Staff & time clock (one of your job titles, a PIN and their email for shift alerts)", "staff"],
+      ["Add your clients (facilities, sites, venues) with bill rates per hour", "staffing"],
+      ["Make each client its request link and send it to them: they request shifts and see who's coming", "staffing"],
+      ["Post open shifts, or let clients request them: qualified workers get an email and the first to tap it gets the shift", "staffing"],
       ["At the end of the week, Bill a facility, then send the invoice", "staffing"]] },
     home_care: { title: "Set up your home care agency", sub: "Follow these in order. Tap a step to go there.", steps: [
       ["In My business, pick “Home care agency” and add your details", "profile"],
