@@ -416,6 +416,11 @@
 
     <div id="tab-more" class="hidden">
       <div class="card"><p>More CashCow tools for your business:</p></div>
+      <div class="card"><h2>🎥 Video call</h2><p>Meet a client face to face. They get a link that opens in their browser, with nothing to download.</p>
+        <label for="vc-name">Who are you meeting? (optional)</label><input id="vc-name" maxlength="120">
+        <label for="vc-email">Their email, to send the link (optional)</label><input id="vc-email" type="email" maxlength="120">
+        <button class="small" id="vcStart" style="margin-top:10px">Start a video call</button>
+        <p class="hint">Don't discuss patient health details on calls unless your business is set up for HIPAA.</p></div>
       <div class="card"><h2>📞 AnswerPro</h2><p>AI receptionist for your calls and website chat, with booking.</p><a href="https://answerpro.onrender.com" target="_blank" rel="noopener"><button class="small">Open AnswerPro</button></a></div>
       <div class="card"><h2>✍️ Contracts and e-sign</h2><p>Service agreements, payment plans, contractor agreements and more, signed on your customer's phone.</p>
         <a href="https://my-letter-helper.onrender.com" target="_blank" rel="noopener"><button class="small">Open My Letter Helper</button></a></div>
@@ -556,14 +561,26 @@
   }
 
   // ---- customers
+  async function startCall(name = "", email = "") {
+    const invite = email ? confirm(`Email ${name || email} a link to join?`) : false;
+    try {
+      const d = await api("/meetings", { method: "POST", body: JSON.stringify({ title: name ? `Video call with ${name}` : "", guest_name: name, guest_email: email, send_invite: invite }) });
+      try { await navigator.clipboard.writeText(d.link); } catch (e) {}
+      alert((d.invited ? "Invite emailed ✓ " : "") + "The link is copied, so you can text it too:\n" + d.link + (d.provider === "p2p" ? "\n\nFree calls are one-on-one." : ""));
+      window.open(d.link, "_blank");
+    } catch (e) { alert(e.message); }
+  }
+  $("vcStart").onclick = () => startCall($("vc-name").value.trim(), $("vc-email").value.trim());
   async function loadCustomers() {
     try { customers = (await api("/customers")).customers; } catch { return; }
     $("custList").innerHTML = customers.map(c => `<option value="${esc(c.name)}">`).join("");
     $("customers").innerHTML = customers.length ? customers.map(c => `<div class="doc"><b>${esc(c.name)}</b><br>
       ${c.phone ? `<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : ""} ${c.email ? `· <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ""}
       <div class="hint">${esc({ answerpro: "From AnswerPro", invoice: "From a quote or invoice", owner: "Added by you" }[c.source] || "")}</div>
-      ${c.email ? `<button class="small ghost" style="margin-top:6px" data-askrev="${c.id}">⭐ Ask for a review</button>` : ""}</div>`).join("")
+      ${c.email ? `<button class="small ghost" style="margin-top:6px" data-askrev="${c.id}">⭐ Ask for a review</button>` : ""}
+      <button class="small ghost" style="margin-top:6px" data-call="${c.id}">🎥 Video call</button></div>`).join("")
       : `<div class="card"><p>No customers yet.</p></div>`;
+    document.querySelectorAll("[data-call]").forEach(b => b.onclick = () => { const c = customers.find(x => x.id === b.dataset.call); startCall(c.name, c.email); });
     document.querySelectorAll("[data-askrev]").forEach(b => b.onclick = async () => {
       const c = customers.find(x => x.id === b.dataset.askrev); b.disabled = true;
       try { await api("/reviews", { method: "POST", body: JSON.stringify({ name: c.name, email: c.email, customer_id: c.id }) }); b.textContent = "Sent ✓"; }
@@ -781,7 +798,9 @@
     $("cr-staff").innerHTML = opts(nurses); $("cr-kind").innerHTML = staffing.kinds.map(k => `<option>${esc(k)}</option>`).join("");
     const facs = staffing.facilities.filter(f => f.active);
     $("facList").innerHTML = facs.map(f => `<div class="doc"><b>${esc(f.name)}</b><div class="hint">${esc(f.address)} ${f.contact_name ? "· " + esc(f.contact_name) : ""}</div>
-      <div class="hint">${roles.map(r => (f.rates || {})[r] ? `${esc(r)} ${money(f.rates[r])}/hr` : "").filter(Boolean).join(" · ") || "No bill rates yet"}</div></div>`).join("") || `<p class="hint">No ${esc(W.places)} yet.</p>`;
+      <div class="hint">${roles.map(r => (f.rates || {})[r] ? `${esc(r)} ${money(f.rates[r])}/hr` : "").filter(Boolean).join(" · ") || "No bill rates yet"}</div>
+      <button class="small ghost" style="margin-top:6px" data-faccall="${f.id}">🎥 Video call</button></div>`).join("") || `<p class="hint">No ${esc(W.places)} yet.</p>`;
+    document.querySelectorAll("[data-faccall]").forEach(b => b.onclick = () => { const f = facs.find(x => x.id === b.dataset.faccall); startCall(f.contact_name || f.name, f.email); });
     $("os-fac").innerHTML = opts(facs); $("bi-fac").innerHTML = opts(facs);
     if (!$("os-day").value) $("os-day").value = new Date().toISOString().slice(0, 10);
     if (!$("bi-start").value) { const d = new Date(); d.setDate(d.getDate() - 7); $("bi-start").value = d.toISOString().slice(0, 10); $("bi-end").value = new Date().toISOString().slice(0, 10); }
