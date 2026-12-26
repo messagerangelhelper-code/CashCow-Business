@@ -146,7 +146,10 @@
         <label for="s-name">Name</label><input id="s-name" maxlength="80">
         <label for="s-role">Job <span class="hint">nurse staffing: RN, LPN or CNA · home care: Caregiver</span></label><input id="s-role" maxlength="60" list="roleList" placeholder="Technician">
         <datalist id="roleList"><option value="Caregiver"><option value="RN"><option value="LPN"><option value="CNA"></datalist>
-        <label for="s-phone">Phone (optional)</label><input id="s-phone" type="tel" maxlength="30">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <div><label for="s-phone">Phone (optional)</label><input id="s-phone" type="tel" maxlength="30"></div>
+          <div><label for="s-email">Email <span class="hint">for shift alerts</span></label><input id="s-email" type="email" maxlength="120"></div>
+        </div>
         <label for="s-pin">Clock-in PIN <span class="hint">4 to 6 digits, tell them privately</span></label><input id="s-pin" inputmode="numeric" maxlength="6">
         <label for="s-rate">Hourly pay $ <span class="hint">optional, for payroll totals</span></label><input id="s-rate" type="number" min="0" step="0.01">
         <div id="staffMsg" class="msg"></div>
@@ -173,6 +176,17 @@
     </div>
 
     <div id="tab-staffing" class="hidden">
+      <div class="card">
+        <h2>🔗 Connect nurses and facilities</h2>
+        <p class="hint">Share these links. Nurses apply with their license and cards; facilities request shifts. Qualified nurses get an email the moment a shift opens, and the first to tap it gets it.</p>
+        <label>Nurse sign-up link <span class="hint">put it in job ads, texts and on your website</span></label>
+        <div style="display:flex;gap:6px"><input id="joinUrl" readonly><button class="ghost small" id="copyJoin">Copy</button></div>
+        <h3>Applications to review</h3>
+        <div id="applicants"></div>
+        <h3>Facility request links</h3>
+        <p class="hint">Send each facility its own private link. They can request shifts and see which nurse is coming.</p>
+        <div id="portalLinks"></div>
+      </div>
       <div class="card" id="credAlerts"></div>
       <div class="card">
         <h2>Nurses</h2>
@@ -215,7 +229,7 @@
       </div>
       <div class="card">
         <h2>Open shift board</h2>
-        <p class="hint">Post shifts; nurses with the right role and current credentials claim them on the time clock page. First to claim gets it.</p>
+        <p class="hint">Post shifts, or let facilities request them with their link. Nurses with the right role, current credentials and an email on file get a claim link right away. First to claim gets it.</p>
         <label for="os-fac">Facility</label><select id="os-fac"></select>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
           <div><label for="os-role">Role</label><select id="os-role"><option>RN</option><option>LPN</option><option selected>CNA</option></select></div>
@@ -565,7 +579,7 @@
       <div class="actions"><button class="small ghost" data-pin="${p.id}">New PIN</button><button class="small ghost" data-act="${p.id}">${p.active ? "Remove from clock" : "Bring back"}</button></div></div>`).join("")
       : `<p class="hint">No one yet.</p>`;
     $("sh-staff").innerHTML = staff.filter(p => p.active).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("");
-    const upd = (p, extra) => api(`/staff/${p.id}`, { method: "POST", body: JSON.stringify({ name: p.name, phone: p.phone, role: p.role, hourly_rate: p.hourly_rate, active: p.active, pin: "", ...extra }) });
+    const upd = (p, extra) => api(`/staff/${p.id}`, { method: "POST", body: JSON.stringify({ name: p.name, phone: p.phone, email: p.email || "", role: p.role, hourly_rate: p.hourly_rate, active: p.active, pin: "", ...extra }) });
     document.querySelectorAll("[data-pin]").forEach(b => b.onclick = async () => { const p = staff.find(x => x.id === b.dataset.pin); const pin = prompt(`New 4 to 6 digit PIN for ${p.name}:`); if (pin && /^\d{4,6}$/.test(pin)) { await upd(p, { pin }).catch(e => alert(e.message)); alert("PIN changed."); } });
     document.querySelectorAll("[data-act]").forEach(b => b.onclick = async () => { const p = staff.find(x => x.id === b.dataset.act); await upd(p, { active: !p.active }).catch(e => alert(e.message)); loadStaff(); });
   }
@@ -573,9 +587,9 @@
   $("addStaff").onclick = async () => {
     if (!$("s-name").value.trim()) return note($("staffMsg"), "Add their name.");
     if (!/^\d{4,6}$/.test($("s-pin").value)) return note($("staffMsg"), "Give them a 4 to 6 digit PIN.");
-    try { await api("/staff", { method: "POST", body: JSON.stringify({ name: $("s-name").value, role: $("s-role").value, phone: $("s-phone").value, pin: $("s-pin").value,
+    try { await api("/staff", { method: "POST", body: JSON.stringify({ name: $("s-name").value, role: $("s-role").value, phone: $("s-phone").value, email: $("s-email").value, pin: $("s-pin").value,
       hourly_rate: Math.round(Number($("s-rate").value || 0) * 100) }) });
-      ["s-name", "s-role", "s-phone", "s-pin", "s-rate"].forEach(id => $(id).value = ""); note($("staffMsg"), "Added ✓", true); loadStaff(); } catch (e) { note($("staffMsg"), e.message); }
+      ["s-name", "s-role", "s-phone", "s-email", "s-pin", "s-rate"].forEach(id => $(id).value = ""); note($("staffMsg"), "Added ✓", true); loadStaff(); } catch (e) { note($("staffMsg"), e.message); }
   };
   async function loadWeek() {
     const end = new Date(weekStart); end.setDate(end.getDate() + 6);
@@ -750,8 +764,32 @@
     $("os-fac").innerHTML = opts(facs); $("bi-fac").innerHTML = opts(facs);
     if (!$("os-day").value) $("os-day").value = new Date().toISOString().slice(0, 10);
     if (!$("bi-start").value) { const d = new Date(); d.setDate(d.getDate() - 7); $("bi-start").value = d.toISOString().slice(0, 10); $("bi-end").value = new Date().toISOString().slice(0, 10); }
-    loadBoard();
+    loadBoard(); loadConnector();
   }
+  async function loadConnector() {
+    let d; try { d = await api("/connector"); } catch (e) { $("applicants").textContent = e.message; return; }
+    $("joinUrl").value = d.join_url;
+    $("applicants").innerHTML = d.applicants.map(a => `<div class="doc"><b>${esc(a.name)}</b> <span class="tag">${esc(a.role)}</span>
+      <div class="hint">${esc(a.email)}${a.phone ? " · " + esc(a.phone) : ""} · applied ${esc(new Date(a.created_at).toLocaleDateString())}</div>
+      ${a.note ? `<div class="hint">“${esc(a.note)}”</div>` : ""}
+      ${(a.docs || []).map(x => `<div class="hint">📄 ${esc(x.kind)}${x.number ? " #" + esc(x.number) : ""}${x.state ? " (" + esc(x.state) + ")" : ""}${x.expires_on ? " · expires " + esc(x.expires_on) : ""}${x.photo_url ? ` · <a href="${esc(x.photo_url)}" target="_blank" rel="noopener">photo</a>` : ""}</div>`).join("") || `<div class="hint">No documents uploaded</div>`}
+      <div class="hint">Check the license with the state board of nursing before you approve.</div>
+      <div class="actions"><button class="small" data-approve="${a.id}">Approve</button><button class="small ghost" data-decline="${a.id}">Decline</button></div></div>`).join("") || `<p class="hint">No applications waiting.</p>`;
+    document.querySelectorAll("[data-approve]").forEach(b => b.onclick = async () => {
+      if (!confirm("Approve this nurse? They'll get a clock-in PIN by email.")) return;
+      try { const r = await api(`/applicants/${b.dataset.approve}/approve`, { method: "POST", body: JSON.stringify({}) }); alert(`Approved ✓ Their PIN is ${r.pin} (we emailed it to them).`); staff = []; loadStaffing(); } catch (e) { alert(e.message); }
+    });
+    document.querySelectorAll("[data-decline]").forEach(b => b.onclick = async () => { if (confirm("Decline this application?")) { await api(`/applicants/${b.dataset.decline}/decline`, { method: "POST" }).catch(() => {}); loadConnector(); } });
+    $("portalLinks").innerHTML = d.facilities.map(f => `<div class="doc"><b>${esc(f.name)}</b><div style="display:flex;gap:6px;margin-top:6px">
+      ${f.portal_url ? `<input readonly value="${esc(f.portal_url)}"><button class="ghost small" data-copy="${esc(f.portal_url)}">Copy</button>` : ""}
+      <button class="small ${f.portal_url ? "ghost" : ""}" data-portal="${f.id}">${f.portal_url ? "New link" : "Make link"}</button></div></div>`).join("") || `<p class="hint">Add a facility below first.</p>`;
+    document.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => { navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied ✓"; });
+    document.querySelectorAll("[data-portal]").forEach(b => b.onclick = async () => {
+      if (b.textContent === "New link" && !confirm("Make a new link? The old link stops working.")) return;
+      try { await api(`/facilities/${b.dataset.portal}/portal`, { method: "POST" }); loadConnector(); } catch (e) { alert(e.message); }
+    });
+  }
+  $("copyJoin").onclick = () => { navigator.clipboard.writeText($("joinUrl").value); $("copyJoin").textContent = "Copied ✓"; };
   async function loadBoard() {
     let d; try { d = await api("/open-shifts"); } catch (e) { $("board").textContent = e.message; return; }
     const facName = (id) => ((staffing.facilities || []).find(f => f.id === id) || {}).name || "?";
@@ -874,11 +912,12 @@
       ["Share the time clock link with your team", "staff"], ["Add your Google review link, then ask a customer for a review", "reviews"]] },
     nurse_staffing: { title: "Set up your staffing agency", sub: "Follow these in order. Tap a step to go there.", steps: [
       ["In My business, pick “Nurse staffing agency” and add your details", "profile"],
-      ["Add each nurse in Staff & time clock, with role RN, LPN or CNA and a PIN", "staff"],
-      ["Add their license, CPR/BLS and TB test with expiry dates", "staffing"],
+      ["Share your nurse sign-up link (Staffing tab): nurses apply with their license, CPR/BLS and TB photos", "staffing"],
+      ["Check each license with the state board of nursing, then tap Approve: they get a PIN and time clock link by email", "staffing"],
+      ["Or add nurses yourself in Staff & time clock (role RN, LPN or CNA, a PIN and their email for shift alerts)", "staff"],
       ["Add your facilities with bill rates per hour", "staffing"],
-      ["Post open shifts on the board", "staffing"],
-      ["Send nurses the time clock link: they claim shifts and clock in there", "staff"],
+      ["Make each facility its request link and send it to them: they request shifts and see who's coming", "staffing"],
+      ["Post open shifts, or let facilities request them: qualified nurses get an email and the first to tap it gets the shift", "staffing"],
       ["At the end of the week, Bill a facility, then send the invoice", "staffing"]] },
     home_care: { title: "Set up your home care agency", sub: "Follow these in order. Tap a step to go there.", steps: [
       ["In My business, pick “Home care agency” and add your details", "profile"],

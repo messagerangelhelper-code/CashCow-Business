@@ -55,6 +55,19 @@
   const tick = () => $("now").textContent = new Date().toLocaleString([], { weekday: "long", hour: "numeric", minute: "2-digit" });
   tick(); setInterval(tick, 15000);
 
+  // One-tap claim from a shift alert email: clock.html?claim=<shift>&s=<nurse>&key=<key>
+  const qp = new URLSearchParams(location.search);
+  if (qp.get("claim")) {
+    $("pick").innerHTML = `<div class="status">Taking the shift…</div>`;
+    fetch(API.replace("/clock", "/alert-claim"), { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ shift_id: qp.get("claim"), staff_id: qp.get("s") || "", key: qp.get("key") || "" }) })
+      .then(r => r.json().then(d => r.ok ? d : Promise.reject(d.detail)))
+      .then(d => { $("biz").textContent = "Shift confirmed"; $("pick").innerHTML = `<div class="status" style="color:#16a34a">✅ It's yours!</div>
+        <p style="text-align:center"><b>${esc(d.role)} at ${esc(d.facility)}</b><br>${esc(d.when)}</p>
+        ${d.address ? `<p class="mute" style="text-align:center">${esc(d.address)}<br><a href="https://maps.apple.com/?q=${encodeURIComponent(d.address)}">Open in Maps</a></p>` : ""}
+        <p class="mute" style="text-align:center">Your agency has been told. Clock in on your time clock when you arrive.</p>`; })
+      .catch(e => { $("biz").textContent = "Shift"; $("pick").innerHTML = `<div class="status" style="color:#b91c1c">Not this time</div><p style="text-align:center">${esc(e || "Something went wrong. Try again.")}</p>`; });
+  } else
   fetch(`${API}/${encodeURIComponent(key)}`).then(r => r.ok ? r.json() : r.json().then(d => Promise.reject(d.detail)))
     .then(d => { $("biz").textContent = d.business; $("who").innerHTML = `<option value="">Pick your name</option>` + d.staff.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(""); })
     .catch(e => { $("pick").innerHTML = `<p>${esc(e || "This clock link isn't valid. Ask your manager for the right one.")}</p>`; });
