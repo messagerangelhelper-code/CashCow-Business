@@ -43,12 +43,23 @@
   .seg { display:flex; gap:6px; } .seg button { flex:1; background:#fff; color:var(--ink); border:1px solid var(--line); } .seg button.on { background:var(--p); color:#fff; }
   .soon { opacity:.55; }
   .hidden { display:none !important; }
+  .worker { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .worker .wtop { display:flex; gap:12px; align-items:flex-start; }
+  .worker .wemoji { font-size:30px; line-height:1; width:46px; height:46px; display:flex; align-items:center; justify-content:center; background:#eef2ff; border-radius:12px; flex:none; }
+  .worker .wname { font-weight:800; font-size:17px; } .worker .wapp { color:var(--mute); font-size:13px; }
+  .pill { display:inline-block; font-size:12px; font-weight:800; padding:3px 9px; border-radius:99px; margin-top:4px; }
+  .pill.on { background:#dcfce7; color:#14532d; } .pill.paused { background:#e2e8f0; color:#334155; }
+  .pill.setup { background:#fef3c7; color:#78350f; } .pill.off { background:#f1f5f9; color:#475569; }
+  .worker ul.act { margin:10px 0 0; padding-left:18px; } .worker ul.act li { margin:2px 0; }
+  .worker .need { background:#fff7ed; border-radius:10px; padding:8px 10px; margin-top:8px; font-size:14px; color:#7c2d12; }
+  .staffhead { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  .bignum { font-size:34px; font-weight:800; color:var(--p); line-height:1; }
   a { color:var(--p); }
 </style>
 </head>
 <body>
 <header><div class="row">
-  <div class="brand">🐮 CashCow Business<span>Quotes, invoices and more</span></div>
+  <div class="brand">🐮 CashCow Business<span>AI staff, quotes, invoices and more</span></div>
   <div><button id="guideBtn" class="ghost small hidden" style="background:transparent;color:#fff;border-color:#fff">❓ Guide</button>
   <button id="signout" class="ghost small hidden" style="background:transparent;color:#fff;border-color:#fff">Sign out</button></div>
 </div></header>
@@ -80,7 +91,8 @@
       <button id="connect" class="gold">Connect payouts</button>
     </div>
     <div class="tabs">
-      <button data-tab="docs" class="on">🧾 Quotes & invoices</button>
+      <button data-tab="staffai" class="on">🤖 AI Staff</button>
+      <button data-tab="docs">🧾 Quotes & invoices</button>
       <button data-tab="customers">👥 Customers</button>
       <button data-tab="staff">🗓️ Staff & time clock</button>
       <button data-tab="staffing" id="staffingTab" class="hidden">🩺 Nurse staffing</button>
@@ -93,7 +105,19 @@
       <button data-tab="more">✨ More</button>
     </div>
 
-    <div id="tab-docs">
+    <div id="tab-staffai">
+      <div class="card">
+        <div class="staffhead">
+          <div><h2 style="margin:0">🤖 Your AI staff</h2><p class="hint" style="margin:4px 0 0">AI workers that do your office jobs. Hire, pause and check their work here.</p></div>
+          <div style="text-align:right"><div class="bignum" id="aiWorking">–</div><div class="hint">working now</div></div>
+        </div>
+        <div id="aiNeeds"></div>
+      </div>
+      <div id="aiList"><div class="card hint">Loading your staff…</div></div>
+      <div id="aiMsg" class="msg"></div>
+    </div>
+
+    <div id="tab-docs" class="hidden">
       <div style="display:flex;gap:8px;margin-bottom:12px">
         <button id="newQuote" style="flex:1">+ New quote</button><button id="newInvoice" class="ghost" style="flex:1">+ New invoice</button>
       </div>
@@ -464,7 +488,7 @@
   async function render() {
     show($("auth"), !session); show($("app"), !!session); show($("signout"), !!session); show($("guideBtn"), !!session);
     if (!session) return;
-    await loadMe(); loadDocs(); loadCustomers();
+    await loadMe(); loadAiStaff(); loadDocs(); loadCustomers();
   }
   async function loadMe() {
     try { me = await api("/me"); } catch (e) { $("planLine").textContent = e.message; return; }
@@ -1004,10 +1028,46 @@
       note($("profMsg"), "Saved ✓", true); loadMe(); } catch (e) { note($("profMsg"), e.message); }
   };
 
+  // ---- AI Staff
+  function goTab(t) { const b = document.querySelector(`.tabs button[data-tab="${t}"]`); if (b) { b.click(); scrollTo(0, 0); } }
+  async function loadAiStaff() {
+    let d;
+    try { d = await api("/ai-staff"); } catch (e) { $("aiList").innerHTML = `<div class="card">${esc(e.message)}</div>`; return; }
+    $("aiWorking").textContent = d.working + " of " + d.workers.length;
+    $("aiNeeds").innerHTML = d.needs.length ? `<h3>Needs you</h3>` + d.needs.slice(0, 5).map(n => `<div class="need" style="background:#fff7ed;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:14px;color:#7c2d12">${esc(n)}</div>`).join("") : "";
+    const label = { on: "✓ Working", paused: "Paused", setup: "Needs setup", off: "Not hired" };
+    $("aiList").innerHTML = d.workers.map(w => {
+      const btns = [];
+      if (w.toggle) btns.push(w.status === "on"
+        ? `<button class="ghost small" data-ai="${w.id}" data-act="pause">Pause</button>`
+        : `<button class="small" data-ai="${w.id}" data-act="hire">${w.status === "paused" ? "Put back to work" : "Hire"}</button>`);
+      if (w.link) btns.push(`<a href="${w.link}" target="_blank" rel="noopener"><button class="small ${w.ready ? "ghost" : ""}">${w.ready ? "Open " + esc(w.app) : "Set up " + esc(w.app)}</button></a>`);
+      if (w.tab) btns.push(`<button class="ghost small" data-go="${w.tab}">Open ${esc(w.app)}</button>`);
+      if (w.id === "manager") btns.push(`<button class="ghost small" id="aiTest">Send me a sample</button>`);
+      const act = w.lines.length ? `<div class="hint" style="margin-top:10px;font-weight:700">Last 7 days</div><ul class="act">${w.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : "";
+      const extra = w.id === "manager" && d.report_email ? `<p class="hint" style="margin:8px 0 0">Sent to ${esc(d.report_email)}</p>` : "";
+      return `<div class="worker"><div class="wtop"><div class="wemoji">${w.emoji}</div><div style="flex:1">
+        <div class="wname">${esc(w.title)}</div><div class="wapp">${esc(w.app)}</div><span class="pill ${w.status}">${label[w.status] || w.status}</span></div></div>
+        <p style="margin:10px 0 0">${esc(w.job)}</p>${act}${extra}
+        ${w.needs.map(n => `<div class="need">${esc(n)}</div>`).join("")}
+        <div class="actions">${btns.join("")}</div></div>`;
+    }).join("");
+    document.querySelectorAll("[data-ai]").forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      try { await api("/ai-staff/" + b.dataset.ai, { method: "POST", body: JSON.stringify({ action: b.dataset.act }) }); await loadAiStaff(); if (b.dataset.ai === "reviews") loadMe(); }
+      catch (e) { note($("aiMsg"), e.message); b.disabled = false; }
+    });
+    document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => goTab(b.dataset.go));
+    const t = $("aiTest"); if (t) t.onclick = async () => { t.disabled = true;
+      try { const r = await api("/ai-staff-report/test", { method: "POST" }); note($("aiMsg"), "Sample report sent to " + r.to + " ✓", true); }
+      catch (e) { note($("aiMsg"), e.message); } t.disabled = false; };
+  }
+
   // ---- tabs
   document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
     document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-    for (const t of ["docs", "customers", "staff", "staffing", "homecare", "reviews", "checklists", "posts", "receipts", "profile", "more"]) show($("tab-" + t), t === b.dataset.tab);
+    for (const t of ["staffai", "docs", "customers", "staff", "staffing", "homecare", "reviews", "checklists", "posts", "receipts", "profile", "more"]) show($("tab-" + t), t === b.dataset.tab);
+    if (b.dataset.tab === "staffai") loadAiStaff();
     if (b.dataset.tab === "staffing") loadStaffing();
     if (b.dataset.tab === "homecare") loadHomecare();
     if (b.dataset.tab === "reviews") loadReviews();
