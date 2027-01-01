@@ -363,9 +363,9 @@
       <div class="card">
         <h2>Ask for a review</h2>
         <div id="revNeedLink" class="hidden" style="background:#fef3c7;border-radius:12px;padding:12px;margin:8px 0">
-          <b>First, add your Google review link.</b><div class="hint" style="color:#78350f;margin:4px 0 8px">That's where happy customers will be sent. It only takes a minute.</div>
+          <b>First, add your review link (Google, Trustpilot or Facebook).</b><div class="hint" style="color:#78350f;margin:4px 0 8px">That's where happy customers will be sent. It only takes a minute.</div>
           <button class="small gold" id="revGoLink">Add my review link</button></div>
-        <p class="hint">Happy customers (4–5 stars) are sent to your Google, Yelp or Facebook page. Unhappy ones tell you privately instead.</p>
+        <p class="hint">Happy customers (4–5 stars) are sent to your Google, Trustpilot, Yelp or Facebook page. Unhappy ones tell you privately instead.</p>
         <label for="r-name">Customer name</label><input id="r-name" list="custList" maxlength="120">
         <label for="r-email">Customer email</label><input id="r-email" type="email" maxlength="120">
         <div id="revMsg" class="msg"></div>
@@ -434,6 +434,7 @@
         <label for="p-addr">Address</label><input id="p-addr" maxlength="300">
         <label for="p-logo">Logo link <span class="hint">optional, starts with https://</span></label><input id="p-logo" maxlength="500">
         <label for="p-google">Google review link <span class="hint">from your Google Business Profile, "Ask for reviews"</span></label><input id="p-google" maxlength="500" placeholder="https://g.page/r/...">
+        <label for="p-tp">Trustpilot review link <span class="hint">free: trustpilot.com/evaluate/yourwebsite.com</span></label><input id="p-tp" maxlength="500" placeholder="https://www.trustpilot.com/evaluate/yourwebsite.com">
         <label for="p-yelp">Yelp page (optional)</label><input id="p-yelp" maxlength="500">
         <label for="p-fb">Facebook reviews page (optional)</label><input id="p-fb" maxlength="500">
         <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:10px"><input id="p-auto" type="checkbox" style="width:20px;height:20px"> Ask for a review automatically when an invoice is paid</label>
@@ -519,7 +520,7 @@
     show($("homecareTab"), a.industry === "home_care");
     $("p-tz").value = a.timezone || "America/Chicago";
     paintGuide();
-    $("p-google").value = a.google_review_url || ""; $("p-yelp").value = a.yelp_review_url || ""; $("p-fb").value = a.facebook_review_url || ""; $("p-auto").checked = !!a.auto_review;
+    $("p-google").value = a.google_review_url || ""; $("p-yelp").value = a.yelp_review_url || ""; $("p-fb").value = a.facebook_review_url || ""; $("p-tp").value = a.trustpilot_review_url || ""; $("p-auto").checked = !!a.auto_review;
   }
   $("connect").onclick = async () => { $("connect").disabled = true; try { location.href = (await api("/connect", { method: "POST" })).url; } catch (e) { alert(e.message); $("connect").disabled = false; } };
   $("payoutBtn").onclick = async () => { try { location.href = (await api("/stripe-dashboard", { method: "POST" })).url; } catch (e) { alert(e.message); } };
@@ -698,7 +699,7 @@
   // ---- reviews
   function reviewLinkCheck() {
     const a = (me && me.account) || {};
-    const has = !!(a.google_review_url || a.yelp_review_url || a.facebook_review_url);
+    const has = !!(a.google_review_url || a.trustpilot_review_url || a.yelp_review_url || a.facebook_review_url);
     $("revNeedLink").classList.toggle("hidden", has);
     $("askReview").disabled = !has;
   }
@@ -1051,7 +1052,7 @@
       logo_url: $("p-logo").value, payment_note: $("p-pay").value }) });
       await api("/industry", { method: "POST", body: JSON.stringify({ industry: $("p-ind").value, timezone: $("p-tz").value }) });
       await api("/review-links", { method: "POST", body: JSON.stringify({ google_review_url: $("p-google").value.trim(), yelp_review_url: $("p-yelp").value.trim(),
-        facebook_review_url: $("p-fb").value.trim(), auto_review: $("p-auto").checked }) });
+        facebook_review_url: $("p-fb").value.trim(), trustpilot_review_url: $("p-tp").value.trim(), auto_review: $("p-auto").checked }) });
       note($("profMsg"), "Saved ✓", true); loadMe(); } catch (e) { note($("profMsg"), e.message); }
   };
 
