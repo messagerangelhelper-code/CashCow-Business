@@ -695,11 +695,16 @@
   // ---- reviews
   async function loadReviews() {
     let d; try { d = await api("/reviews"); } catch (e) { $("revStats").textContent = e.message; return; }
-    $("revStats").innerHTML = `<div style="display:flex;justify-content:space-around;text-align:center">
-      <div><b style="font-size:22px">${d.sent}</b><div class="hint">asked</div></div><div><b style="font-size:22px">${d.answered}</b><div class="hint">answered</div></div>
-      <div><b style="font-size:22px">${d.average ?? "–"}</b><div class="hint">average ⭐</div></div><div><b style="font-size:22px">${d.clicked}</b><div class="hint">went to review</div></div></div>`;
-    $("revList").innerHTML = d.reviews.map(r => `<div class="doc"><b>${esc(r.name || r.email)}</b> ${r.rating ? "⭐".repeat(r.rating) : `<span class="tag">Waiting</span>`}
-      ${r.clicked ? `<span class="tag paid">Left a review link click</span>` : ""}${r.feedback ? `<div class="hint">“${esc(r.feedback)}”</div>` : ""}
+    const people = (n) => n === 1 ? "1 customer" : n + " customers";
+    const unhappy = d.reviews.filter(r => r.rating && r.rating <= 3).length;
+    $("revStats").innerHTML = d.sent ? `<h2 style="margin:0 0 8px">⭐ How your reviews are going</h2>
+      <p style="margin:4px 0">📨 You asked <b>${people(d.sent)}</b> for a review.</p>
+      <p style="margin:4px 0">⭐ <b>${people(d.answered)}</b> rated you${d.answered ? ` — <b>${d.average} stars</b> on average` : ""}.</p>
+      <p style="margin:4px 0">✅ <b>${people(d.clicked)}</b> opened your Google page to leave a review.</p>
+      ${unhappy ? `<p style="margin:4px 0;color:#9a3412">⚠️ ${people(unhappy)} ${unhappy === 1 ? "wasn't" : "weren't"} happy. Their note is below. Reach out to make it right.</p>` : ""}`
+      : `<h2 style="margin:0">⭐ No review requests yet</h2><p class="hint" style="margin:6px 0 0">Send your first one below. Happy customers go to your Google page.</p>`;
+    $("revList").innerHTML = d.reviews.map(r => `<div class="doc"><b>${esc(r.name || r.email)}</b> ${r.rating ? "⭐".repeat(r.rating) : `<span class="tag">Waiting for them</span>`}
+      ${r.clicked ? `<span class="tag paid">Opened your review page ✓</span>` : ""}${r.feedback ? `<div class="hint">“${esc(r.feedback)}”</div>` : ""}
       <div class="hint">Asked ${new Date(r.sent_at).toLocaleDateString()}</div></div>`).join("");
   }
   $("askReview").onclick = async () => {
