@@ -362,6 +362,9 @@
       <div class="card" id="revStats"></div>
       <div class="card">
         <h2>Ask for a review</h2>
+        <div id="revNeedLink" class="hidden" style="background:#fef3c7;border-radius:12px;padding:12px;margin:8px 0">
+          <b>First, add your Google review link.</b><div class="hint" style="color:#78350f;margin:4px 0 8px">That's where happy customers will be sent. It only takes a minute.</div>
+          <button class="small gold" id="revGoLink">Add my review link</button></div>
         <p class="hint">Happy customers (4–5 stars) are sent to your Google, Yelp or Facebook page. Unhappy ones tell you privately instead.</p>
         <label for="r-name">Customer name</label><input id="r-name" list="custList" maxlength="120">
         <label for="r-email">Customer email</label><input id="r-email" type="email" maxlength="120">
@@ -693,7 +696,15 @@
   };
 
   // ---- reviews
+  function reviewLinkCheck() {
+    const a = (me && me.account) || {};
+    const has = !!(a.google_review_url || a.yelp_review_url || a.facebook_review_url);
+    $("revNeedLink").classList.toggle("hidden", has);
+    $("askReview").disabled = !has;
+  }
+  $("revGoLink").onclick = () => { goTab("profile"); setTimeout(() => { $("p-google").scrollIntoView({ block: "center" }); $("p-google").focus(); }, 150); };
   async function loadReviews() {
+    reviewLinkCheck();
     let d; try { d = await api("/reviews"); } catch (e) { $("revStats").textContent = e.message; return; }
     const people = (n) => n === 1 ? "1 customer" : n + " customers";
     const unhappy = d.reviews.filter(r => r.rating && r.rating <= 3).length;
